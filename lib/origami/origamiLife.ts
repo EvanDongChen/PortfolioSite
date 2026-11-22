@@ -2,8 +2,8 @@
  * The origami world's paper creatures. Each is one square sheet (32 facets, one
  * body each; see origamiPaper.ts) that is a crane, a frog or a boat, or a flat
  * sheet on its way between them:
- * - sheets flutter down onto the water like leaves, lie there a moment and fold
- *   themselves up;
+ * - sheets are blown in from beyond the screen's edge, fluttering down onto the
+ *   water like leaves, lie there a moment and fold themselves up;
  * - cranes take off flapping, fly about the gutters with their shadows sliding
  *   over the water, shy away from the cursor, land on open water and float
  *   with their wings half raised, then fly on or unfold;
@@ -324,14 +324,17 @@ const stepPaper = (sc: OrigamiScene, life: OrigamiLife, p: Paper, dt: number, ca
     case 'park':
       return;
     case 'fall': {
-      // Fluttering down like a leaf: rocking, sliding side to side, turning slowly.
-      p.p[1] -= dt * (26 + Math.sin(p.t * 2.2) * 10);
-      p.p[0] += Math.cos(p.t * 1.4 + p.seed) * 26 * dt;
-      p.p[2] += Math.sin(p.t * 1.1 + p.seed) * 12 * dt;
-      p.pitch = Math.sin(p.t * 2.2 + p.seed) * 0.45;
-      p.roll = Math.cos(p.t * 1.7 + p.seed) * 0.4;
-      p.yaw += dt * 0.7;
-      if (p.p[1] <= 0.5) {
+      // Blown in from beyond the screen's edge: carried across on the breeze, sinking as it goes,
+      // rocking, sliding and turning like a leaf, until it settles where it's going.
+      const u = Math.min(1, p.t / p.dur);
+      const calm = 1 - u;
+      p.p[0] = p.from[0] + (p.to[0] - p.from[0]) * u + Math.sin(p.t * 1.5 + p.seed) * 16 * calm;
+      p.p[2] = p.from[2] + (p.to[2] - p.from[2]) * u + Math.cos(p.t * 1.1 + p.seed) * 10 * calm;
+      p.p[1] = 0.5 + (p.from[1] - 0.5) * calm ** 1.4 + Math.sin(p.t * 2.3 + p.seed) * 7 * calm;
+      p.pitch = Math.sin(p.t * 2.2 + p.seed) * 0.45 * calm;
+      p.roll = Math.cos(p.t * 1.7 + p.seed) * 0.4 * calm + Math.sign(p.to[0] - p.from[0]) * 0.25 * calm;
+      p.yaw += dt * 1.1 * calm;
+      if (u >= 1) {
         p.p[1] = 0.5;
         p.mode = 'float';
         p.t = 0;
@@ -539,8 +542,15 @@ export const dropSheet = (sc: OrigamiScene, cam: OrigamiCamera, model: Model, at
   p.fold = 0;
   p.mode = 'fall';
   p.t = 0;
-  // High up, nearer the viewer: it shows above where it'll land, and drifts down onto it.
-  p.p = [x, 230 + Math.random() * 40, z];
+  // It starts beyond the nearer side of the screen, up off the water, a little above where it lands,
+  // and is carried in; slow enough to watch, never long.
+  const fromLeft = x < sc.viewW / 2;
+  const startX = fromLeft ? -p.S * 1.2 : sc.viewW + p.S * 1.2;
+  const startY = 150 + Math.random() * 60;
+  p.from = [startX, startY, z - 60 - Math.random() * 80];
+  p.to = [x, 0.5, z];
+  p.dur = Math.max(3.5, Math.min(8, Math.hypot(x - startX, p.from[2] - z) / 55));
+  p.p = [p.from[0], p.from[1], p.from[2]];
   p.v = [0, 0, 0];
   p.pitch = 0; p.roll = 0; p.flap = 0; p.jump = 0;
   p.yaw = Math.random() * Math.PI * 2;
