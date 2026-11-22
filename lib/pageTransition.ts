@@ -31,6 +31,7 @@ const COLOURS: Record<Page, { ink: string; edge: string; glint: string }> = {
   hotpot: { ink: '#1e0406', edge: '#801a0e', glint: '#ffa040' },
   origami: { ink: '#161a3a', edge: '#285e9c', glint: '#f0b22e' },
   tundra: { ink: '#080c22', edge: '#283a68', glint: '#56d494' },
+  canyon: { ink: '#1e1240', edge: '#9c3a72', glint: '#ffb03a' },
   aquarium: { ink: '#000428', edge: '#0d3a6e', glint: '#7fdcff' },
 };
 

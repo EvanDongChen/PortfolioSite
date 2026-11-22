@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import PixelApp from './pages/PixelApp';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { PerformanceProvider } from './contexts/PerformanceContext';
-import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadOrigami, loadTundra } from './lib/pageLoaders';
+import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadOrigami, loadTundra, loadCanyon } from './lib/pageLoaders';
 import './index.css';
 
 // The reef is bundled with the entry; every other page's code is fetched when it's
@@ -16,9 +16,17 @@ const SkyApp = lazy(loadSky);
 const HotpotApp = lazy(loadHotpot);
 const OrigamiApp = lazy(loadOrigami);
 const TundraApp = lazy(loadTundra);
+const CanyonApp = lazy(loadCanyon);
 
 const Page: React.FC = () => {
-  const { isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode, isOrigamiMode, isTundraMode } = useTheme();
+  const { isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode, isOrigamiMode, isTundraMode, isCanyonMode } = useTheme();
+  if (isCanyonMode) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#28164e]" />}>
+        <CanyonApp />
+      </Suspense>
+    );
+  }
   if (isTundraMode) {
     return (
       <Suspense fallback={<div className="min-h-screen bg-[#0c112c]" />}>
