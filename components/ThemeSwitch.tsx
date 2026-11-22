@@ -19,6 +19,8 @@ const ICONS: Record<SwitchPage, string[]> = {
   hotpot: ['..X...X...X.', '.X...X...X..', '..X...X...X.', '............', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '..XXXXXXXX..'],
   // A paper crane: wings up, neck and tail raised.
   origami: ['.....X......', '....XX......', 'X..XXX.....X', 'XX.XXXX...XX', '.XXXXXXX.XX.', '..XXXXXXXX..', '...XXXXXX...', '....XXXX....', '............'],
+  // A fox's head: tall ears, a long snout.
+  tundra: ['X.......X...', 'XX.....XX...', 'XXX...XXX...', 'XXXXXXXXX...', 'XXXOXXXOXX..', 'XXXXXXXXXXXX', '.XXXXXXXXXXX', '..XXXXXX....', '....XX......'],
   // A lily pad with a frog's eyes peeping over it.
   pond: ['...XX..XX...', '...XX..XX...', '............', '...XXXX.....', '.XXXXXXXX...', 'XXXXXXXXX..X', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '...XXXXXX...'],
 };
@@ -30,6 +32,7 @@ const PAGES: { page: SwitchPage; label: string }[] = [
   { page: 'sky', label: 'Sky islands' },
   { page: 'hotpot', label: 'Hotpot' },
   { page: 'origami', label: 'Origami' },
+  { page: 'tundra', label: 'Aurora tundra' },
 ];
 
 const Icon: React.FC<{ page: SwitchPage }> = ({ page }) => {

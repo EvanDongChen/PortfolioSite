@@ -9,3 +9,4 @@ export const loadSpace = () => import('../pages/SpaceApp');
 export const loadSky = () => import('../pages/SkyApp');
 export const loadHotpot = () => import('../pages/HotpotApp');
 export const loadOrigami = () => import('../pages/OrigamiApp');
+export const loadTundra = () => import('../pages/TundraApp');

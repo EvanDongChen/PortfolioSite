@@ -90,6 +90,18 @@ export const ORIGAMI_COLORS: ThemeColors = {
   heroGradient: 'from-amber-100 to-red-400', contactIcon: 'text-amber-300',
 };
 
+// Tundra: content on the winter night's ink, with aurora green and violet accents.
+export const TUNDRA_COLORS: ThemeColors = {
+  ...UNDERWATER_COLORS,
+  text: 'text-indigo-50', textLighter: 'text-indigo-50/90', highlight: 'text-emerald-300',
+  highlightStrong: 'text-emerald-100', border: 'border-indigo-200/25', timeline: 'bg-violet-300/35',
+  timelineDot: 'bg-emerald-400', timelineDotBorder: 'border-[#0c112c]',
+  cardBg: 'bg-[#0c112c]/85', tagBg: 'bg-[#20305c]/70', tagHoverBg: 'hover:bg-[#283a68]/80',
+  searchBg: 'bg-[#0c112c]/85', searchBorder: 'border-violet-300/30', searchRing: 'focus:ring-emerald-300',
+  searchPlaceholder: 'placeholder-indigo-100/50', periodBg: 'bg-[#283a68]',
+  heroGradient: 'from-emerald-200 to-violet-400', contactIcon: 'text-emerald-300',
+};
+
 // Space: content on deep ink, with starlight violet and comet-teal accents.
 export const SPACE_COLORS: ThemeColors = {
   ...UNDERWATER_COLORS,
