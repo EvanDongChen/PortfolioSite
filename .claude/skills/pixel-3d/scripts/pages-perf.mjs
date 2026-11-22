@@ -1,7 +1,7 @@
 // Compares the pixel pages' running cost while scrolling: frame rate, the 95th-percentile frame
 // gap, frames slower than 34 ms, main-thread long tasks, and script and task milliseconds per second.
 // Needs the dev server on port 3000 and Chrome. Run from the repo root:
-//   node .claude/skills/pixel-3d/scripts/pages-perf.mjs [--throttle 4] [--pages reef,pond,shrine,space,hotpot] [--port 3000]
+//   node .claude/skills/pixel-3d/scripts/pages-perf.mjs [--throttle 4] [--pages reef,pond,shrine,space,hotpot,origami] [--port 3000]
 // --throttle slows the CPU (4 stands in for a modest laptop). Run it twice: a scene rebuild landing
 // in the 8-second window makes one sample look worse than the page is.
 import { spawn } from 'node:child_process';
