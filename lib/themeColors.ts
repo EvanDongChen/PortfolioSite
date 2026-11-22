@@ -78,6 +78,18 @@ export const HOTPOT_COLORS: ThemeColors = {
   heroGradient: 'from-amber-200 to-orange-400', contactIcon: 'text-amber-300',
 };
 
+// Origami: content on deep indigo paper, with vermilion and gold accents.
+export const ORIGAMI_COLORS: ThemeColors = {
+  ...UNDERWATER_COLORS,
+  text: 'text-amber-50', textLighter: 'text-amber-50/90', highlight: 'text-amber-300',
+  highlightStrong: 'text-amber-100', border: 'border-amber-100/25', timeline: 'bg-amber-200/35',
+  timelineDot: 'bg-red-500', timelineDotBorder: 'border-[#161a3a]',
+  cardBg: 'bg-[#161a3a]/85', tagBg: 'bg-[#26306a]/70', tagHoverBg: 'hover:bg-[#33408a]/80',
+  searchBg: 'bg-[#161a3a]/85', searchBorder: 'border-amber-200/30', searchRing: 'focus:ring-amber-300',
+  searchPlaceholder: 'placeholder-amber-100/50', periodBg: 'bg-[#33408a]',
+  heroGradient: 'from-amber-100 to-red-400', contactIcon: 'text-amber-300',
+};
+
 // Space: content on deep ink, with starlight violet and comet-teal accents.
 export const SPACE_COLORS: ThemeColors = {
   ...UNDERWATER_COLORS,
