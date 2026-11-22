@@ -9,6 +9,8 @@ export interface OrigamiDebugActions {
   unfold: () => void;
   /** Brings a few cranes flying into view. */
   callCranes: () => void;
+  /** Sends a breeze across the screen. */
+  breeze: () => void;
   setSpeed: (speed: number) => void;
 }
 
@@ -58,6 +60,7 @@ const OrigamiDebugPanel: React.FC<{ actions: React.MutableRefObject<OrigamiDebug
       <div className="reef-debug-events">
         <button type="button" onClick={() => act?.unfold()}>Unfold one</button>
         <button type="button" onClick={() => act?.callCranes()}>Call the cranes</button>
+        <button type="button" onClick={() => act?.breeze()}>Breeze</button>
       </div>
       <p className="reef-debug-label">Simulation speed</p>
       <div className="reef-debug-speed" role="radiogroup" aria-label="Simulation speed">

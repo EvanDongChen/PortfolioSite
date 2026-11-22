@@ -203,6 +203,8 @@ export interface Pad {
   x: number; z: number; r: number;
   /** How far it's pressed into the water (a frog landing), easing back. */
   dip: number;
+  /** Which way the breeze tipped it (0: a frog's landing). */
+  tilt?: number;
   /** A frog sits on it. */
   taken: boolean;
   lotus: boolean;

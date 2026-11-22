@@ -98,6 +98,8 @@ uniform vec4 u_shadow[32];
 uniform int u_shadowN;
 uniform vec4 u_ring[32];
 uniform int u_ringN;
+// A breeze sweeping across: its front's x, which way it goes, whether it's blowing, and how wide the ruffle behind it is.
+uniform vec4 u_gust;
 out vec4 o;
 
 int cover(ivec2 p) {
@@ -159,6 +161,11 @@ void main() {
   float id = hash(cell * 2.0 + (up ? 0.0 : 1.0) + 0.5);
   shade += (id - 0.5) * 0.3;
   int idx = int(floor(shade + 0.5));
+  // Behind a breeze's front the paper ruffles: triangles lift a shade, thinning out further back.
+  if (u_gust.z > 0.0) {
+    float back = (u_gust.x - (P0.x + P1.x + P2.x) / 3.0) * u_gust.y;
+    if (back > 0.0 && back < u_gust.w && hash(cell * 1.7 + (up ? 3.1 : 0.0)) < (1.0 - back / u_gust.w) * 0.85) idx += 1;
+  }
   // Shadows of things above the water, and rings where things land.
   for (int i = 0; i < 32; i++) {
     if (i >= u_shadowN) break;
@@ -358,6 +365,8 @@ export class OrigamiView {
     gl.uniform1i(this.u(post, 'u_shadowN'), life.shadowN);
     gl.uniform4fv(this.u(post, 'u_ring'), life.rings);
     gl.uniform1i(this.u(post, 'u_ringN'), life.ringN);
+    const b = life.breeze;
+    gl.uniform4f(this.u(post, 'u_gust'), b.front, b.dir, b.t >= 0 ? 1 : 0, 260);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.solidTex);
     gl.activeTexture(gl.TEXTURE2);

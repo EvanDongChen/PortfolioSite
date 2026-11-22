@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { OrigamiScene, buildScene } from '../../lib/origami/origami';
-import { dropSheet, poke, startUnfold } from '../../lib/origami/origamiLife';
+import { dropSheet, poke, startBreeze, startUnfold } from '../../lib/origami/origamiLife';
 import { OrigamiView } from '../../lib/origami/origamiView';
 import { OrigamiDebugActions } from './OrigamiDebugPanel';
 import { usePerformance, PerformanceTier } from '../../contexts/PerformanceContext';
@@ -127,6 +127,7 @@ const OrigamiWorld: React.FC<OrigamiWorldProps> = ({ onReady, debug }) => {
             p.goal = [cam.viewW * (0.15 + Math.random() * 0.7), 120, cam.scrollY + cam.viewH * (0.3 + Math.random() * 0.4)];
           }
         },
+        breeze: () => { const sc = view.scene; if (sc) startBreeze(sc.life, window.innerWidth); },
         setSpeed: s => { speed = s; },
       };
     }

@@ -11,7 +11,9 @@
  *   the pad dipping under them as they land; the cursor sends them hopping off;
  * - boats sail slowly about, rocking, steering round islands and pads.
  * Anything resting can unfold back into its sheet and refold into something
- * else. `direct` stages one of these in view every 3-6 s, mostly a fresh sheet
+ * else. A breeze now and then sweeps across the screen (`stepBreeze`), heeling
+ * boats, tipping pads and lifting a few resting things that tumble downwind
+ * and refold where they land. `direct` stages one of these in view every 3-6 s, mostly a fresh sheet
  * dropping in; a click does it at once (`poke`).
  */
 
@@ -19,7 +21,7 @@ import { V3 } from '../space/space';
 import { BACK, Builder, F, Island, M, OrigamiCamera, OrigamiScene, Pad, SH, fillTri, hideBody, mul3, setBody, toScreen, toWorld } from './origami';
 import { FACETS, Model, Shape, facetCorners, facetReach } from './origamiPaper';
 
-type Mode = 'park' | 'fall' | 'float' | 'fold' | 'unfold' | 'rest' | 'takeoff' | 'fly' | 'land' | 'sit' | 'hop' | 'sail';
+type Mode = 'park' | 'fall' | 'float' | 'fold' | 'unfold' | 'rest' | 'takeoff' | 'fly' | 'land' | 'sit' | 'hop' | 'sail' | 'tumble';
 
 export interface Paper {
   /** Its first facet body; the other 31 follow. */
@@ -56,6 +58,22 @@ export interface Paper {
   /** How long until it does something else of its own accord. */
   wait: number;
   seed: number;
+  /** How hard the breeze has it now (0 still), and which way it blows (+1 to the right). */
+  gust: number;
+  gustDir: number;
+  /** Lifted by the breeze: it unfolds fast and is carried off tumbling, to refold where it lands. */
+  blown: boolean;
+}
+
+/** A gust sweeping across the screen: its front's x, which way it goes, and how far through it is. */
+export interface Breeze {
+  /** Seconds since it started (-1: none blowing). */
+  t: number;
+  dur: number;
+  dir: number;
+  front: number;
+  /** Seconds until the next one. */
+  next: number;
 }
 
 export interface OrigamiLife {
@@ -73,6 +91,9 @@ export interface OrigamiLife {
   shows: number;
   last: { x: number; y: number } | null;
   time: number;
+  breeze: Breeze;
+  /** How many more things the breeze blowing now may lift. */
+  liftQuota: number;
 }
 
 const MAX_SHADOWS = 32;
@@ -105,7 +126,7 @@ const buildPaper = (B: Builder, S: number, colour: number, model: Model, rand: (
     first, S, model, next: model, fold: 1, mode: 'park', t: 0, dur: 0,
     p: [0, 0, 0], v: [0, 0, 0], yaw: rand() * Math.PI * 2, pitch: 0, roll: 0,
     phase: rand() * 6, flap: 0, jump: 0, pad: -1, from: [0, 0, 0], to: [0, 0, 0], hopH: 0,
-    goal: [0, 0, 0], wait: 5 + rand() * 10, seed: rand() * 100,
+    goal: [0, 0, 0], wait: 5 + rand() * 10, seed: rand() * 100, gust: 0, gustDir: 1, blown: false,
   };
 };
 
@@ -166,6 +187,9 @@ export const populateLife = (B: Builder, o: PopOpts): OrigamiLife => {
     shows: 0,
     last: null,
     time: 0,
+    // The first gust comes a little while after arriving, then every minute or so.
+    breeze: { t: -1, dur: 3.6, dir: 1, front: 0, next: 25 },
+    liftQuota: 0,
   };
 };
 
@@ -213,7 +237,8 @@ const posePaper = (sc: OrigamiScene, p: Paper, time: number) => {
   const h = p.S / 2;
   const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw);
   const cp = Math.cos(p.pitch), spch = Math.sin(p.pitch);
-  const cr = Math.cos(p.roll), sr = Math.sin(p.roll);
+  const roll = p.roll + gustRoll(p, time);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
   const place = (v: V3): V3 => {
     // Roll about X, pitch about Z, then heading about Y; X forward, Z to the right.
     let x = v[0] * h, y = v[1] * h, z = v[2] * h;
@@ -363,8 +388,11 @@ const stepPaper = (sc: OrigamiScene, life: OrigamiLife, p: Paper, dt: number, ca
       return;
     }
     case 'unfold': {
-      p.fold = Math.max(0, p.fold - dt / 3.6);
-      if (p.fold <= 0) { p.mode = 'float'; p.t = 0; p.dur = 1.3; }
+      p.fold = Math.max(0, p.fold - dt / (p.blown ? 1.1 : 3.6));
+      if (p.fold <= 0) {
+        if (p.blown) liftSheet(sc, p);
+        else { p.mode = 'float'; p.t = 0; p.dur = 1.3; }
+      }
       return;
     }
     case 'rest': {
@@ -432,6 +460,26 @@ const stepPaper = (sc: OrigamiScene, life: OrigamiLife, p: Paper, dt: number, ca
           p.wait = 8 + Math.random() * 10;
           addRing(life, p.p[0], p.p[2], p.S * 0.6, 32);
         }
+      }
+      return;
+    }
+    case 'tumble': {
+      // Carried off downwind, flipping over and over, up and then down onto the water.
+      const u = Math.min(1, p.t / p.dur);
+      const settle = u > 0.75 ? 1 - (u - 0.75) / 0.25 : 1;
+      p.p[0] = p.from[0] + (p.to[0] - p.from[0]) * u;
+      p.p[2] = p.from[2] + (p.to[2] - p.from[2]) * u;
+      p.p[1] = 0.5 + 4 * p.hopH * u * (1 - u);
+      p.pitch = Math.sin(p.t * 5.2 + p.seed) * 1.4 * settle;
+      p.roll = (p.t * 6.5 * p.gustDir + p.seed) * settle;
+      p.yaw += dt * 2.2 * settle;
+      if (u >= 1) {
+        p.p[1] = 0.5; p.pitch = 0; p.roll = 0;
+        p.blown = false;
+        p.mode = 'float';
+        p.t = 0;
+        p.dur = 1.2;
+        addRing(life, p.p[0], p.p[2], p.S * 0.7, 40);
       }
       return;
     }
@@ -561,7 +609,7 @@ export const dropSheet = (sc: OrigamiScene, cam: OrigamiCamera, model: Model, at
 export const poke = (sc: OrigamiScene, cam: OrigamiCamera, sx: number, sy: number, reach = 60) => {
   let best: Paper | null = null, bd = reach;
   for (const p of sc.life.papers) {
-    if (p.mode === 'park' || p.mode === 'fold' || p.mode === 'unfold' || p.mode === 'fall' || p.mode === 'hop') continue;
+    if (p.mode === 'park' || p.mode === 'fold' || p.mode === 'unfold' || p.mode === 'fall' || p.mode === 'hop' || p.mode === 'tumble') continue;
     const [x, y] = screenOf(sc, cam, p);
     const d = Math.hypot(x - sx, y - sy);
     if (d < bd) { bd = d; best = p; }
@@ -596,6 +644,84 @@ const direct = (sc: OrigamiScene, dt: number, cam: OrigamiCamera) => {
   dropSheet(sc, cam, first || r < 0.55 ? 'crane' : r < 0.8 ? 'boat' : 'frog', first && sc.viewW >= 640 ? [sc.viewW - Math.max(60, (sc.viewW - 900) / 2) * 0.55, cam.viewH * 0.62] : undefined);
 };
 
+// ------------------------------------------------------------------- breeze ---
+
+/** A sheet the breeze has unfolded, lifted and carried off downwind onto open water, to refold there as something else. */
+const liftSheet = (sc: OrigamiScene, p: Paper) => {
+  p.mode = 'tumble';
+  p.t = 0;
+  p.from = [p.p[0], 0.5, p.p[2]];
+  let to: V3 = [p.p[0], 0.5, p.p[2]];
+  for (let i = 0; i < 16; i++) {
+    const x = Math.max(60, Math.min(sc.viewW - 60, p.p[0] + p.gustDir * (260 + Math.random() * 260) * (i < 10 ? 1 : 0.5)));
+    const z = p.p[2] + (Math.random() - 0.5) * 160;
+    to = [x, 0.5, z];
+    if (openWater(sc, x, z, 30)) break;
+  }
+  p.to = to;
+  const d = Math.hypot(to[0] - p.p[0], to[2] - p.p[2]);
+  p.dur = 2.4 + d / 220;
+  p.hopH = 60 + d * 0.15;
+};
+
+/** Starts a gust across the screen, from the left or the right. */
+export const startBreeze = (life: OrigamiLife, viewW: number) => {
+  const b = life.breeze;
+  b.dir = Math.random() < 0.5 ? 1 : -1;
+  b.t = 0;
+  b.dur = 3.6;
+  b.front = b.dir > 0 ? -200 : viewW + 200;
+  b.next = 55 + Math.random() * 35;
+  // A few things resting in view it'll pick up as it reaches them.
+  life.liftQuota = 2 + Math.floor(Math.random() * 2);
+};
+
+/** Moves the gust's front across the screen; whatever it passes heels over, gets pushed, or (a few) is lifted. */
+const stepBreeze = (sc: OrigamiScene, dt: number, cam: OrigamiCamera) => {
+  const life = sc.life;
+  const b = life.breeze;
+  if (b.t < 0) {
+    b.next -= dt;
+    if (b.next <= 0) startBreeze(life, sc.viewW);
+    return;
+  }
+  b.t += dt;
+  const from = b.front;
+  b.front = (b.dir > 0 ? -200 : sc.viewW + 200) + b.dir * (sc.viewW + 400) * Math.min(1, b.t / b.dur);
+  const lo = Math.min(from, b.front), hi = Math.max(from, b.front);
+  for (const p of life.papers) {
+    if (p.mode === 'park' || !inView(cam, p.p[2], 100)) continue;
+    if (p.p[0] < lo || p.p[0] >= hi) continue;
+    p.gust = 1;
+    p.gustDir = b.dir;
+    const restful = p.mode === 'rest' || p.mode === 'sail' || p.mode === 'float';
+    if (restful && life.liftQuota > 0 && Math.random() < 0.6) {
+      life.liftQuota--;
+      p.v = [0, 0, 0];
+      if (p.fold <= 0) liftSheet(sc, p);
+      else startUnfold(p, another(p.model));
+      p.blown = true;
+    }
+  }
+  for (const q of sc.pads) {
+    if (q.x >= lo && q.x < hi && inView(cam, q.z, 80)) { q.dip = Math.max(q.dip, 0.7); q.tilt = b.dir; }
+  }
+  if (b.t >= b.dur + 0.5) b.t = -1;
+};
+
+/** The breeze's hold on a paper: boats are pushed along and swing downwind, cranes carried sideways, floaters drift. */
+const windOn = (p: Paper, dt: number) => {
+  if (p.gust <= 0.001) { p.gust = 0; return; }
+  p.gust *= Math.exp(-dt * 0.9);
+  const g = p.gust;
+  if (p.mode === 'sail') { p.p[0] += p.gustDir * 34 * g * dt; p.yaw = turnTo(p.yaw, p.gustDir > 0 ? 0 : Math.PI, dt * 0.6 * g); }
+  if (p.mode === 'fly' || p.mode === 'takeoff' || p.mode === 'land') p.p[0] += p.gustDir * 60 * g * dt;
+  if (p.mode === 'rest' || p.mode === 'float') p.p[0] += p.gustDir * 14 * g * dt;
+};
+
+/** How far the breeze tips a paper over now, added to its roll as it's posed: boats heel hard, the rest rock. */
+const gustRoll = (p: Paper, time: number) => (p.gust > 0 && p.mode !== 'tumble' ? p.gustDir * p.gust * (p.mode === 'sail' ? 0.42 : 0.22) * (0.65 + 0.35 * Math.sin(time * 6 + p.seed)) : 0);
+
 // -------------------------------------------------------------------- frame ---
 
 /** Steps every paper, the pads and the ripples by `dt` seconds, and poses whatever's near the view. */
@@ -604,7 +730,8 @@ export const stepLife = (sc: OrigamiScene, dt: number, cam: OrigamiCamera, point
   life.time += dt;
   if (dt > 0) {
     direct(sc, dt, cam);
-    for (const p of life.papers) stepPaper(sc, life, p, dt, cam, pointer);
+    stepBreeze(sc, dt, cam);
+    for (const p of life.papers) { stepPaper(sc, life, p, dt, cam, pointer); windOn(p, dt); }
     // The cursor stirs the water as it moves over it.
     if (pointer) {
       const wx = pointer.x, wz = pointer.y + cam.scrollY;
@@ -621,7 +748,9 @@ export const stepLife = (sc: OrigamiScene, dt: number, cam: OrigamiCamera, point
     if (!inView(cam, q.z, 80)) continue;
     q.dip *= 1 - Math.min(1, dt * 2.5);
     const bob = Math.sin(life.time * 0.9 + q.seed) * 0.5 - q.dip * 2.5;
-    const tilt = q.dip * 0.08 * Math.sin(q.seed);
+    // A landing frog tips a pad a little; the breeze tips it over its upwind edge.
+    const tilt = q.dip * (q.tilt ? 0.22 * q.tilt : 0.08 * Math.sin(q.seed));
+    if (q.dip < 0.05) q.tilt = 0;
     const rot = [1, 0, 0, 0, Math.cos(tilt), -Math.sin(tilt), 0, Math.sin(tilt), Math.cos(tilt)];
     setBody(sc.pose, q.body, mul3(SH, rot), toWorld([q.x, bob, q.z]));
   }
