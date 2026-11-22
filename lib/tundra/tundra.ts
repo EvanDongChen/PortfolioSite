@@ -157,7 +157,7 @@ const pine = (B: Builder, obj: number, p: V3, h: number, sp: number, far: boolea
 const island = (B: Builder, ctx: Ctx, pos: V3, Rapp: number, z: number, o: { far: boolean; seed: number; trees: number; pond: boolean }): Island => {
   const { rand } = ctx;
   const R = Rapp * ctx.k(z);
-  const sp = ctx.sp(z) * (o.far ? 1.5 : 1);
+  const sp = ctx.sp(z) * (o.far ? 1.8 : 1.2);
   const H = R * 1.25;
   const body = B.body({ kind: 'island', pos, radius: R * 1.5, base: TILT, bob: { amp: R * 0.03, rate: 0.35 + rand() * 0.2, phase: rand() * 6 } });
   const edge: number[] = [];
@@ -343,7 +343,7 @@ const snowfall = (B: Builder, ctx: Ctx) => {
     const k = ctx.k(z);
     const sx = rand() * 1.1 - 0.05, y = rand() * pageH - 200;
     // None over the hero's words.
-    if (y < viewH && sx > 0.1 && sx < 0.66) continue;
+    if (y < viewH * (ctx.viewW < 640 ? 1.1 : 1) && sx > (ctx.viewW < 640 ? -0.1 : 0.1) && sx < (ctx.viewW < 640 ? 1.1 : 0.66)) continue;
     const p = ctx.at(sx, y, z);
     B.glowAt(p, (2.4 + rand() * 1.6) * k, [0.9, 0.95, 1.1], body, 0, rand(), 260 * k);
   }
