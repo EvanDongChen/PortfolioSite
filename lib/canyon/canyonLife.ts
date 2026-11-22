@@ -42,6 +42,10 @@ export interface Phoenix {
   roll: number;
   trail: Trail;
   flap: number;
+  /** The wingbeat's speed and size as they are now, easing towards what the moment wants. */
+  flapRateNow: number;
+  flapAmpNow: number;
+  headTilt: number;
   mode: 'glide' | 'soar' | 'kindle' | 'ash' | 'reborn';
   t: number;
   target: V3;
@@ -201,7 +205,7 @@ export const populateLife = (B: Builder, ctx: LifeCtx): CanyonLife => {
   const dir = norm([-1, 0.15, 0]);
   const phoenix: Phoenix = {
     R, body, head, wings, streamers, pos: start, dir, speed: 160 * s, roll: 0,
-    trail: freshTrail(start, dir, R * 14), flap: 0, mode: 'glide', t: 0, target: ctx.at(0.88, viewH * 0.6, z), targetT: 0,
+    trail: freshTrail(start, dir, R * 14), flap: 0, flapRateNow: 2.5, flapAmpNow: 0.1, headTilt: 0, mode: 'glide', t: 0, target: ctx.at(0.88, viewH * 0.6, z), targetT: 0,
     thermal: -1, angle: 0, turn: 1, nest: -1, size: 1, blinkIn: 2, blinking: 0,
   };
   const embers: Ember[][] = [];
@@ -339,7 +343,7 @@ const stepPhoenix = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam,
     ph.angle += ph.turn * dt * 0.95;
     const r = R * 4.2;
     const centre: V3 = [th.x, th.y - ph.t * 34, th.z];
-    const next: V3 = [centre[0] + Math.cos(ph.angle + ph.turn * 0.5) * r, centre[1], centre[2] + Math.sin(ph.angle + ph.turn * 0.5) * r * 0.9];
+    const next: V3 = [centre[0] + Math.cos(ph.angle + ph.turn * 0.5) * r, Math.min(centre[1], ph.pos[1]), centre[2] + Math.sin(ph.angle + ph.turn * 0.5) * r * 0.9];
     goal = norm(sub(next, ph.pos));
     flapRate = 2; flapAmp = 0.03; hold = 0.35;
     speedWant = 150 * R / 30;
@@ -398,32 +402,47 @@ const stepPhoenix = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam,
     // Keep out of the hero's words.
     const [hx, hy] = toScreen(scene, cam, add(ph.pos, scl(ph.dir, R * 4)));
     if (ph.mode === 'glide' && overHero(cam, hx, hy)) goal = norm(add(goal, cam.viewW < 640 ? [0, -1.6, 0] : [1.6, 0, 0]));
-    const side = norm(cross(ph.dir, [0, -1, 0]));
+    const across = cross(ph.dir, [0, -1, 0]);
+    const side: V3 = len(across) > 0.05 ? norm(across) : [0, 0, 0];
     const bank = clamp((side[0] * goal[0] + side[1] * goal[1] + side[2] * goal[2]) * 2, -1, 1) * (ph.mode === 'soar' ? 1.2 : 0.8);
     ph.roll += (bank - ph.roll) * Math.min(1, dt * 2.5);
     ph.dir = steer(ph.dir, goal, (ph.mode === 'soar' ? 2.4 : 1.6) * dt);
+    // Never near straight up or down, where which way it faces round would spin.
+    if (Math.abs(ph.dir[1]) > 0.7) {
+      const flat = Math.hypot(ph.dir[0], ph.dir[2]) || 1e-3;
+      const k = Math.sqrt(1 - 0.49) / flat;
+      ph.dir = [ph.dir[0] * k, Math.sign(ph.dir[1]) * 0.7, ph.dir[2] * k];
+    }
   }
   ph.speed += (speedWant - ph.speed) * Math.min(1, dt * 1.5);
   if (ph.mode !== 'reborn' && ph.mode !== 'ash') {
     ph.pos = add(ph.pos, scl(ph.dir, ph.speed * dt));
+    // The thermal carries it up as it circles.
+    if (ph.mode === 'soar') ph.pos[1] -= 34 * dt;
     // Each wingbeat lifts it a little.
-    ph.pos[1] -= Math.max(0, Math.sin(ph.flap)) * flapAmp * R * 0.6 * dt * flapRate * 0.3;
+    ph.pos[1] -= Math.max(0, Math.sin(ph.flap)) * ph.flapAmpNow * R * 0.6 * dt * ph.flapRateNow * 0.3;
   }
   ph.pos[2] = clamp(ph.pos[2], -0.5 * f, 0.12 * f);
-  ph.flap += dt * flapRate;
+  // Ease the wingbeat rather than switching it, so the wings never jump.
+  ph.flapRateNow += (flapRate - ph.flapRateNow) * Math.min(1, dt * 3);
+  ph.flapAmpNow += (flapAmp - ph.flapAmpNow) * Math.min(1, dt * 2.5);
+  ph.flap += dt * ph.flapRateNow;
 
   // Pose it: level-ish on its heading, banked.
-  const face = norm([ph.dir[0], clamp(ph.dir[1], -0.6, 0.6), ph.dir[2] * 0.7]);
-  const faceSafe: V3 = Math.abs(face[0]) < 0.2 && Math.abs(face[2]) < 0.2 ? norm([ph.dir[0] >= 0 ? 0.3 : -0.3, face[1], face[2]]) : face;
-  const rot = frameAlong(faceSafe, rolledUp(faceSafe, ph.roll));
+  // Pitch is limited so it never points straight up or down; otherwise the body simply follows its heading.
+  const flat = Math.hypot(ph.dir[0], ph.dir[2]) || 1e-3;
+  const pitch = clamp(Math.atan2(-ph.dir[1], flat), -0.6, 0.6);
+  const face = norm([(ph.dir[0] / flat) * Math.cos(pitch), -Math.sin(pitch), (ph.dir[2] / flat) * Math.cos(pitch)]);
+  const rot = frameAlong(face, rolledUp(face, ph.roll));
   const { bodies } = scene;
   const k = ph.size;
   bodies[ph.body].live = { c: [...ph.pos] as V3, rot };
   bodies[ph.body].scale = alive ? [k, k, k] : [0, 0, 0];
   bodies[ph.body].params = [0, 0, Math.max(life.blaze, ph.mode === 'reborn' ? 1 - Math.min(1, ph.t / 2.8) : 0), 0];
-  const beat = Math.sin(ph.flap) * flapAmp;
+  const beat = Math.sin(ph.flap) * ph.flapAmpNow;
   for (const w of ph.wings) bodies[w.body].live = { c: [0, 0, 0], rot: rotX(w.side * (beat * 1.1 - hold)) };
-  bodies[ph.head].live = { c: [0, 0, 0], rot: rotZ(Math.sin(life.time * 1.3) * 0.08 + (ph.mode === 'kindle' ? -0.5 : 0)) };
+  ph.headTilt += ((ph.mode === 'kindle' ? -0.5 : 0) - ph.headTilt) * Math.min(1, dt * 3);
+  bodies[ph.head].live = { c: [0, 0, 0], rot: rotZ(Math.sin(life.time * 1.3) * 0.08 + ph.headTilt) };
   ph.blinkIn -= dt;
   if (ph.blinkIn <= 0) { ph.blinking = 0.14; ph.blinkIn = 3 + rng() * 4; }
   ph.blinking = Math.max(0, ph.blinking - dt);
