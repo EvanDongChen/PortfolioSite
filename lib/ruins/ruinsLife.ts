@@ -1,34 +1,44 @@
 import {
   Builder, Cam, F, G, IDENTITY, SceneBase, Trail, V3, add, along, clamp, cross, ellipsoid, extendTrail, frameAlong, freshTrail, fromScreen, inView, len,
-  norm, overHero, rolledUp, rotX, rotZ, scl, sphere, steer, sub, toScreen, tube, worldOf,
+  norm, overHero, rolledUp, rotX, rotY, rotZ, scl, sphere, steer, sub, toScreen, tube,
 } from '../surfelKit';
-import type { Ctx, Ledge, CanyonScene } from './canyon';
-import { M } from './canyon';
+import type { Altar, Ctx, Plant, RuinsScene } from './ruins';
+import { M } from './ruins';
 
 /**
- * The canyon's creatures. The star is the phoenix: crimson and gold, a crest of
+ * The ruins' creatures. The star is the phoenix: crimson and gold, a crest of
  * flame-tipped plumes, broad wings whose long primaries burn at their ends,
  * and a train of five flame streamers that ripple out behind it and shed
- * embers that drift up and die away. It glides between the walls, banking
- * into its turns, flapping to climb; it finds a thermal and spirals up it on
- * still wings; a moving cursor draws it over to circle it.
+ * embers. It glides between the ruins, banking into its turns, circles up
+ * over the fire altars on the temple tops, and follows a moving cursor.
  *
- * Every couple of minutes (or when clicked) it burns: it hangs in the air
- * beating its wings as the flames on it rise and the canyon warms, then
- * flares white and is gone in a burst of fire, leaving ash that drifts down.
- * On the nearest nest the embers brighten, a column of flame rises from
- * them, and the phoenix grows out of it, small and then full size, and
- * flies off.
+ * It sets the jungle alight: any plant it passes close to catches (and every
+ * so often it swoops down at one on purpose, or at one you click). A burning
+ * plant flames and smokes as the char climbs it from the ground up with a
+ * glowing edge; the fire may jump to its neighbours; it's left a black husk,
+ * and after a while it sprouts again, small and green, and grows back.
  *
- * Swifts, small and dark, flicker about the walls in a flock and scatter
- * when the phoenix comes through.
+ * Every couple of minutes (or when the phoenix itself is clicked) it burns:
+ * it hangs beating its wings as the flames on it rise, flares, and is gone in
+ * a burst of fire and ash that sets what's around it alight; then it grows
+ * back out of the fire on the nearest altar (or out of its own ash).
+ *
+ * Macaws sit on the ruins and the canopy in twos and threes and take off
+ * round the view when the phoenix or a fire comes near; butterflies dance
+ * over the flowering plants and flee the fire, coming back once the flowers
+ * have grown again.
  */
 
 const STREAMERS = 5;
 const STREAMER_SEGS = 14;
 const EMBERS = 26;
 const ASH = 40;
-const SWIFTS = 9;
+const MACAWS = 8;
+const BUTTERFLIES = 14;
+/** How long a plant burns, lies charred, and takes to grow back. */
+const BURN = 3.6;
+const CHARRED = 12;
+const REGROW = 9;
 
 export interface Phoenix {
   R: number;
@@ -54,8 +64,11 @@ export interface Phoenix {
   thermal: number;
   angle: number;
   turn: number;
-  /** Which nest it's to be reborn from. */
+  /** Which altar it's to be reborn from (-1: from its own ash). */
   nest: number;
+  /** A plant it's swooping at (-1: none), and when it next will. */
+  strafe: number;
+  strafeIn: number;
   size: number;
   blinkIn: number;
   blinking: number;
@@ -63,16 +76,37 @@ export interface Phoenix {
 
 interface Ember { body: number; age: number; life: number; pos: V3; vel: V3 }
 
-export interface Swift { body: number; wings: number[]; phase: number; off: V3 }
+/** How a plant is doing: green, burning, a charred husk, or growing back; and its neighbours, which its fire may jump to. */
+export interface PlantState { state: 'green' | 'burning' | 'charred' | 'growing'; t: number; near: number[]; caught: boolean }
 
-export interface CanyonLife {
+export interface Macaw {
+  body: number;
+  wings: number[];
+  tail: number;
+  perch: number;
+  pos: V3;
+  dir: V3;
+  mode: 'sit' | 'fly';
+  t: number;
+  /** While flying: how long it loops round the view (when scared) before making for its new perch. */
+  loop: number;
+  flap: number;
+  look: number;
+}
+
+export interface Butterfly { body: number; wings: number[]; flower: number; pos: V3; vel: V3; mode: 'dance' | 'flee'; t: number; phase: number }
+
+export interface RuinsLife {
   phoenix: Phoenix;
   embers: Ember[][];
   emberNext: number[];
   tipLast: V3[];
   ash: Ember[];
-  swifts: Swift[];
-  flock: { pos: V3; vel: V3; target: V3; t: number };
+  plants: PlantState[];
+  /** How many plants are burning now. */
+  burning: number;
+  macaws: Macaw[];
+  butterflies: Butterfly[];
   lastPointer: { x: number; y: number; t: number } | null;
   time: number;
   /** How hot the phoenix is burning (0 to 1), warming the light. */
@@ -83,7 +117,7 @@ export interface CanyonLife {
   rebirths: number;
 }
 
-type LifeCtx = Ctx & { ledges: Ledge[]; nests: CanyonScene['nests'] };
+type LifeCtx = Ctx & { plants: Plant[]; flowers: V3[]; perches: V3[]; altars: Altar[] };
 
 // ---------------------------------------------------------------- building ---
 
@@ -176,22 +210,40 @@ const buildStreamers = (B: Builder, R: number, sp: number) => {
   return all;
 };
 
-const buildSwift = (B: Builder, r: number, sp: number) => {
-  const body = B.body({ kind: 'swift', name: 'swift', pos: [0, -1e6, 0], radius: r * 3 });
-  ellipsoid(B, body, [r * 0.9, r * 0.32, r * 0.32], sp, d => ({ mat: M.swift, alb: 0.5 - d[1] * 0.2 + (d[1] > 0.4 && d[0] > 0.3 ? 0.3 : 0) }));
-  // A forked tail.
-  for (const zs of [-1, 1]) tube(B, body, [[-r * 0.7, 0, 0], [-r * 1.5, 0, zs * r * 0.35]], () => r * 0.08, sp * 0.6, () => ({ mat: M.swift, alb: 0.4 }));
+/** A scarlet macaw: red, with yellow and blue bands on its wings, a long tail, a pale face and a dark hooked beak. */
+const buildMacaw = (B: Builder, r: number, sp: number) => {
+  const body = B.body({ kind: 'macaw', name: 'macaw', pos: [0, -1e6, 0], radius: r * 3 });
+  ellipsoid(B, body, [r * 0.75, r * 0.42, r * 0.4], sp, d => ({ mat: M.red, alb: 0.55 - d[1] * 0.15 }));
+  sphere(B, body, r * 0.32, sp, d => ({ mat: d[0] > 0.3 && d[1] > -0.3 ? M.face : M.red, alb: 0.6 - d[1] * 0.1 }), [r * 0.7, -r * 0.3, 0]);
+  tube(B, body, [[r * 0.95, -r * 0.3, 0], [r * 1.15, -r * 0.2, 0], [r * 1.12, -r * 0.05, 0]], u => r * 0.13 * (1 - u * 0.7), sp * 0.6, () => ({ mat: M.ink, alb: 0.6 }));
+  for (const zs of [-1, 1]) sphere(B, body, r * 0.06, sp * 0.4, () => ({ mat: M.ink, alb: 0.3 }), [r * 0.82, -r * 0.4, zs * r * 0.24]);
+  const tail = B.body({ kind: 'macawtail', name: 'macaw', pos: [0, 0, 0], attach: { parent: body, offset: [-r * 0.6, 0, 0] } });
+  for (const zs of [-1, 1]) tube(B, tail, [[0, 0, zs * r * 0.05], [-r * 1.1, r * 0.15, zs * r * 0.12], [-r * 2, r * 0.35, zs * r * 0.1]], u => r * 0.12 * (1 - u * 0.6), sp * 0.6, u => ({ mat: u > 0.6 ? M.blue : M.red, alb: 0.55 }));
   const wings: number[] = [];
   for (const side of [-1, 1]) {
-    const w = B.body({ kind: 'swiftwing', name: 'swift', pos: [0, 0, 0], attach: { parent: body, offset: [r * 0.15, 0, side * r * 0.2] } });
-    // Long sickle wings.
-    tube(B, w, [[0, 0, 0], [-r * 0.2, 0, side * r * 1.2], [-r * 0.9, 0, side * r * 2.1]], u => r * 0.24 * (1 - u * 0.75), sp * 0.6, () => ({ mat: M.swift, alb: 0.45 }));
+    const w = B.body({ kind: 'macawwing', name: 'macaw', pos: [0, 0, 0], attach: { parent: body, offset: [r * 0.1, -r * 0.2, side * r * 0.3] } });
+    // Red at the shoulder, a yellow band, then blue flight feathers.
+    tube(B, w, [[0, 0, 0], [-r * 0.2, 0, side * r * 0.8], [-r * 0.7, 0, side * r * 1.6]], u => r * 0.32 * (1 - u * 0.5), sp * 0.6, u => ({ mat: u < 0.3 ? M.red : u < 0.5 ? M.yellow : M.blue, alb: 0.55 }));
+    wings.push(w);
+  }
+  return { body, wings, tail };
+};
+
+/** A butterfly: two pairs of wings that open and shut, in morpho blue, orange or yellow. */
+const buildButterfly = (B: Builder, r: number, sp: number, mat: number) => {
+  const body = B.body({ kind: 'butterfly', name: 'butterfly', pos: [0, -1e6, 0], radius: r * 2 });
+  ellipsoid(B, body, [r * 0.45, r * 0.08, r * 0.08], sp, () => ({ mat: M.ink, alb: 0.5 }));
+  const wings: number[] = [];
+  for (const side of [-1, 1]) {
+    const w = B.body({ kind: 'bfwing', name: 'butterfly', pos: [0, 0, 0], attach: { parent: body, offset: [0, 0, side * r * 0.05] } });
+    ellipsoid(B, w, [r * 0.42, r * 0.04, r * 0.55], sp * 0.6, d => ({ mat: Math.hypot(d[0], d[2]) > 0.8 ? M.ink : mat, alb: 0.65 + d[0] * 0.1 }), [r * 0.15, 0, side * r * 0.55], F.twoSided);
+    ellipsoid(B, w, [r * 0.3, r * 0.04, r * 0.38], sp * 0.6, d => ({ mat: Math.hypot(d[0], d[2]) > 0.8 ? M.ink : mat, alb: 0.55 }), [-r * 0.25, 0, side * r * 0.4], F.twoSided);
     wings.push(w);
   }
   return { body, wings };
 };
 
-export const populateLife = (B: Builder, ctx: LifeCtx): CanyonLife => {
+export const populateLife = (B: Builder, ctx: LifeCtx): RuinsLife => {
   const { rand, s, f, viewH } = ctx;
   const R = 30 * s;
   const sp = ctx.sp(0) * 0.75;
@@ -206,7 +258,7 @@ export const populateLife = (B: Builder, ctx: LifeCtx): CanyonLife => {
   const phoenix: Phoenix = {
     R, body, head, wings, streamers, pos: start, dir, speed: 160 * s, roll: 0,
     trail: freshTrail(start, dir, R * 14), flap: 0, flapRateNow: 2.5, flapAmpNow: 0.1, headTilt: 0, mode: 'glide', t: 0, target: ctx.at(0.88, viewH * 0.6, z), targetT: 0,
-    thermal: -1, angle: 0, turn: 1, nest: -1, size: 1, blinkIn: 2, blinking: 0,
+    thermal: -1, angle: 0, turn: 1, nest: -1, strafe: -1, strafeIn: 8, size: 1, blinkIn: 2, blinking: 0,
   };
   const embers: Ember[][] = [];
   for (let k = 0; k < STREAMERS; k++) {
@@ -226,15 +278,31 @@ export const populateLife = (B: Builder, ctx: LifeCtx): CanyonLife => {
     if (i % 3 === 0) B.glowAt([0, 0, 0], R * 0.35, [0.8, 0.3, 0.08], b, G.gate, rand());
     ash.push({ body: b, age: 99, life: 1, pos: [0, 0, 0], vel: [0, 0, 0] });
   }
-  const swifts: Swift[] = [];
-  for (let i = 0; i < SWIFTS; i++) {
-    const sw = buildSwift(B, R * 0.38, sp);
-    swifts.push({ ...sw, phase: rand() * 6, off: [(rand() - 0.5) * R * 6, (rand() - 0.5) * R * 3, (rand() - 0.5) * R * 2] });
+  // Each plant's state, and its neighbours close enough for a fire to jump to.
+  const plants: PlantState[] = ctx.plants.map((p, i) => ({
+    state: 'green', t: 0, caught: false,
+    near: ctx.plants.map((q, j) => j).filter(j => j !== i && len(sub(ctx.plants[j].mid, p.mid)) < (p.r + ctx.plants[j].r) * 1.25 + 10),
+  }));
+  // Macaws in twos and threes on the perches.
+  const macaws: Macaw[] = [];
+  const perchOrder = ctx.perches.map((_, i) => i).sort(() => rand() - 0.5);
+  for (let i = 0; i < Math.min(MACAWS, ctx.perches.length); i++) {
+    const m = buildMacaw(B, R * 0.5, sp);
+    const perch = perchOrder[Math.floor(i / 2) % perchOrder.length];
+    macaws.push({ ...m, perch, pos: [...ctx.perches[perch]] as V3, dir: [rand() < 0.5 ? 1 : -1, 0, 0], mode: 'sit', t: rand() * 3, loop: 0, flap: rand() * 6, look: 0 });
   }
-  const flockAt = ctx.at(0.12, viewH * 1.1, -0.15 * f);
+  // Butterflies over the flowering plants.
+  const butterflies: Butterfly[] = [];
+  const flowering = ctx.plants.map((p, i) => i).filter(i => ctx.plants[i].flowers);
+  for (let i = 0; i < Math.min(BUTTERFLIES, flowering.length * 2); i++) {
+    const flower = flowering[i % flowering.length];
+    const mat = [M.blue, M.red, M.yellow][i % 3];
+    const bf = buildButterfly(B, R * (mat === M.blue ? 0.42 : 0.32), sp, mat);
+    butterflies.push({ ...bf, flower, pos: [...ctx.plants[flower].mid] as V3, vel: [0, 0, 0], mode: 'dance', t: 0, phase: rand() * 10 });
+  }
   return {
-    phoenix, embers, emberNext: new Array(STREAMERS).fill(0), tipLast: new Array(STREAMERS).fill(null).map(() => [...start] as V3), ash, swifts,
-    flock: { pos: flockAt, vel: [0, 0, 0], target: flockAt, t: 0 },
+    phoenix, embers, emberNext: new Array(STREAMERS).fill(0), tipLast: new Array(STREAMERS).fill(null).map(() => [...start] as V3), ash,
+    plants, burning: 0, macaws, butterflies,
     lastPointer: null, time: 0, blaze: 0, flash: 0, wantBurn: false, rebirths: 0,
   };
 };
@@ -244,7 +312,7 @@ export const populateLife = (B: Builder, ctx: LifeCtx): CanyonLife => {
 let rng = Math.random;
 const UP: V3 = [0, -1, 0];
 
-/** A spot in the visitor's view, in the open canyon between the walls and clear of the hero. */
+/** A spot in the visitor's view, over the ruins in the gutters or the open air between, clear of the hero. */
 const viewSpot = (scene: SceneBase, cam: Cam, from?: V3): V3 => {
   const f = scene.focal;
   const start = from ? toScreen(scene, cam, from) : null;
@@ -262,13 +330,12 @@ const viewSpot = (scene: SceneBase, cam: Cam, from?: V3): V3 => {
   return spot;
 };
 
-/** The nest nearest the middle of the view that's in it, or -1. */
-const nestInView = (scene: CanyonScene, cam: Cam) => {
+/** The altar nearest the middle of the view that's in it, or -1. */
+const nestInView = (scene: RuinsScene, cam: Cam) => {
   let best = -1, bestD = Infinity;
-  scene.nests.forEach((n, i) => {
-    const p = worldOf(scene, n.body, [0, 0, 0]);
-    if (!inView(scene, cam, p, -30)) return;
-    const [x, y] = toScreen(scene, cam, p);
+  scene.altars.forEach((a, i) => {
+    if (!inView(scene, cam, a.top, -30)) return;
+    const [x, y] = toScreen(scene, cam, a.top);
     if (overHero(cam, x, y)) return;
     const d = Math.abs(y - cam.viewH / 2);
     if (d < bestD) { bestD = d; best = i; }
@@ -276,15 +343,32 @@ const nestInView = (scene: CanyonScene, cam: Cam) => {
   return best;
 };
 
+/** Sets plant `i` alight, if it's green. */
+export const ignite = (scene: RuinsScene, i: number) => {
+  const st = scene.life.plants[i];
+  if (!st || st.state !== 'green') return false;
+  st.state = 'burning'; st.t = 0; st.caught = false;
+  return true;
+};
+
+/** Green plants in view (and clear of the hero), for the phoenix to swoop at. */
+const plantsInView = (scene: RuinsScene, cam: Cam) => scene.plants.map((_, i) => i).filter(i => {
+  const p = scene.plants[i];
+  if (scene.life.plants[i].state !== 'green' || p.kind === 'vine') return false;
+  if (!inView(scene, cam, p.mid, -40)) return false;
+  const [x, y] = toScreen(scene, cam, p.mid);
+  return !overHero(cam, x, y);
+});
+
 /** Starts the burning: it slows, hangs flapping, and the fire on it rises. */
-export const kindle = (scene: CanyonScene) => {
+export const kindle = (scene: RuinsScene) => {
   const ph = scene.life.phoenix;
   if (ph.mode === 'kindle' || ph.mode === 'ash' || ph.mode === 'reborn') return;
   ph.mode = 'kindle'; ph.t = 0;
   scene.life.wantBurn = false;
 };
 
-const burstAsh = (life: CanyonLife, at: V3) => {
+const burstAsh = (life: RuinsLife, at: V3) => {
   const R = life.phoenix.R;
   for (const a of life.ash) {
     const ang = rng() * Math.PI * 2;
@@ -296,7 +380,7 @@ const burstAsh = (life: CanyonLife, at: V3) => {
   }
 };
 
-const stepPhoenix = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam, pointer: { x: number; y: number } | null) => {
+const stepPhoenix = (scene: RuinsScene, life: RuinsLife, dt: number, cam: Cam, pointer: { x: number; y: number } | null) => {
   const ph = life.phoenix;
   const R = ph.R;
   const f = scene.focal;
@@ -318,28 +402,40 @@ const stepPhoenix = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam,
       // Over to the cursor, circling round it.
       const a = life.time * 1.2;
       ph.target = add(cursor, [Math.cos(a) * R * 4, Math.sin(a) * R * 1.5, Math.sin(a) * R * 2]);
+    } else if (ph.strafe >= 0) {
+      // Swooping at a plant: straight for it, and away once it's alight.
+      ph.target = scene.plants[ph.strafe].mid;
+      if (life.plants[ph.strafe].state !== 'green' || ph.targetT > 6) { ph.strafe = -1; ph.target = viewSpot(scene, cam, ph.pos); ph.targetT = 0; }
     } else if (ph.targetT > 7 || len(sub(ph.target, ph.pos)) < R * 3 || !inView(scene, cam, ph.target, -20)) {
-      // Next: a thermal in view if there is one, now and then; else somewhere else in the canyon.
-      const th = scene.thermals.map((t, i) => ({ t, i })).filter(({ t }) => inView(scene, cam, [t.x, t.y, t.z], -60) && !overHero(cam, ...toScreen(scene, cam, [t.x, t.y, t.z])));
-      if (th.length && rng() < 0.55) {
+      // Next: circle up over an altar in view now and then; else somewhere else over the ruins.
+      const th = scene.altars.map((a, i) => ({ a, i })).filter(({ a }) => inView(scene, cam, a.top, -60) && !overHero(cam, ...toScreen(scene, cam, a.top)));
+      if (th.length && rng() < 0.4) {
         const pick = th[Math.floor(rng() * th.length)];
         ph.mode = 'soar'; ph.t = 0; ph.thermal = pick.i;
-        ph.angle = Math.atan2(ph.pos[2] - pick.t.z, ph.pos[0] - pick.t.x);
+        ph.angle = Math.atan2(ph.pos[2] - pick.a.top[2], ph.pos[0] - pick.a.top[0]);
         ph.turn = rng() < 0.5 ? 1 : -1;
       } else {
         ph.target = viewSpot(scene, cam, ph.pos);
         ph.targetT = 0;
       }
     }
+    // Every so often it swoops at a plant to set it alight.
+    ph.strafeIn -= dt;
+    if (ph.strafeIn <= 0 && ph.strafe < 0 && !cursor) {
+      const cands = plantsInView(scene, cam);
+      ph.strafeIn = 9 + rng() * 9;
+      if (cands.length) { ph.strafe = cands[Math.floor(rng() * cands.length)]; ph.targetT = 0; }
+    }
     goal = norm(sub(ph.target, ph.pos));
     // Flaps to climb, glides to descend.
     const climb = -goal[1];
     flapRate = climb > 0.15 ? 6.5 : 2.5;
     flapAmp = climb > 0.15 ? 0.85 : Math.max(0, Math.sin(life.time * 0.7)) > 0.6 ? 0.55 : 0.08;
-    speedWant = clamp(len(sub(ph.target, ph.pos)) * 0.9, 120 * R / 30, 260 * R / 30);
+    speedWant = ph.strafe >= 0 ? 300 * R / 30 : clamp(len(sub(ph.target, ph.pos)) * 0.9, 120 * R / 30, 260 * R / 30);
   } else if (ph.mode === 'soar') {
     // Round and up the thermal on still wings, banked hard into the turn.
-    const th = scene.thermals[ph.thermal];
+    const al = scene.altars[ph.thermal].top;
+    const th = { x: al[0], y: al[1] - R * 2, z: al[2] };
     ph.angle += ph.turn * dt * 0.95;
     const r = R * 4.2;
     const centre: V3 = [th.x, th.y - ph.t * 34, th.z];
@@ -348,7 +444,7 @@ const stepPhoenix = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam,
     flapRate = 2; flapAmp = 0.03; hold = 0.35;
     speedWant = 150 * R / 30;
     const [, sy] = toScreen(scene, cam, ph.pos);
-    if (ph.t > 11 || sy < cam.viewH * 0.12 || cursor) { ph.mode = 'glide'; ph.targetT = 99; }
+    if (ph.t > 9 || sy < cam.viewH * 0.12 || cursor) { ph.mode = 'glide'; ph.targetT = 99; }
     if (life.wantBurn) kindle(scene);
   } else if (ph.mode === 'kindle') {
     // Hanging in the air, beating its wings, the flames climbing it.
@@ -361,7 +457,9 @@ const stepPhoenix = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam,
       ph.mode = 'ash'; ph.t = 0;
       life.flash = 1;
       burstAsh(life, ph.pos);
-      // Reborn from the nearest nest in view, or else from its own ash, in the air.
+      // Its burst sets alight what's round it.
+      scene.plants.forEach((p, i) => { if (len(sub(p.mid, ph.pos)) < R * 6 + p.r) ignite(scene, i); });
+      // Reborn from the nearest altar in view, or else from its own ash, in the air.
       ph.nest = nestInView(scene, cam);
     }
   } else if (ph.mode === 'ash') {
@@ -371,9 +469,9 @@ const stepPhoenix = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam,
     if (ph.t > 3.2) {
       ph.mode = 'reborn'; ph.t = 0;
       if (ph.nest >= 0) {
-        const n = scene.nests[ph.nest];
-        ph.target = worldOf(scene, n.body, [0, -R * 0.4, 0]);
-        ph.dir = norm([scene.ledges[n.ledge].out, -0.5, 0.1]);
+        const a = scene.altars[ph.nest];
+        ph.target = add(a.top, [0, -R * 0.4, 0]);
+        ph.dir = norm([a.top[0] > scene.viewW / 2 ? -1 : 1, -0.5, 0.1]);
       } else {
         ph.target = add(ph.pos, [0, R * 2, 0]);
       }
@@ -383,7 +481,7 @@ const stepPhoenix = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam,
   } else {
     // Rising from the nest out of a column of flame, growing as it goes.
     const u = Math.min(1, ph.t / 2.8);
-    const base = ph.nest >= 0 ? worldOf(scene, scene.nests[ph.nest].body, [0, -R * 0.4, 0]) : ph.target;
+    const base = ph.nest >= 0 ? add(scene.altars[ph.nest].top, [0, -R * 0.4, 0]) : ph.target;
     ph.pos = add(base, scl(UP, R * 3.2 * u * u));
     goal = norm([ph.dir[0], -0.8, ph.dir[2]]);
     speedWant = 0;
@@ -478,11 +576,20 @@ const stepPhoenix = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam,
       life.tipLast[s] = [...prev] as V3;
     }
   }
+  // Whatever it passes close to catches.
+  if (alive && ph.mode !== 'reborn') {
+    for (let i = 0; i < scene.plants.length; i++) {
+      const p = scene.plants[i];
+      if (life.plants[i].state !== 'green') continue;
+      const d = p.kind === 'vine' ? Math.hypot(ph.pos[0] - p.mid[0], (ph.pos[1] - p.mid[1]) * 0.5, ph.pos[2] - p.mid[2]) : len(sub(ph.pos, p.mid));
+      if (d < p.r * 0.9 + R * 1.3) ignite(scene, i);
+    }
+  }
 };
 
 const rotateBy = (m: number[], v: V3): V3 => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
 
-const stepParticles = (scene: CanyonScene, life: CanyonLife, dt: number) => {
+const stepParticles = (scene: RuinsScene, life: RuinsLife, dt: number) => {
   for (const pool of life.embers) {
     for (const e of pool) {
       const b = scene.bodies[e.body];
@@ -510,64 +617,165 @@ const stepParticles = (scene: CanyonScene, life: CanyonLife, dt: number) => {
     b.params = [0, 0, (1 - u) * 0.9, 0];
   }
   life.flash = Math.max(0, life.flash - dt * 2.2);
-  // The nests' embers: banked low, brightening while one waits for the phoenix.
+  // The altars' fires: steady, flaring while one waits for the phoenix.
   const ph = life.phoenix;
-  scene.nests.forEach((n, i) => {
+  scene.altars.forEach((a, i) => {
     const waiting = i === ph.nest && (ph.mode === 'ash' || ph.mode === 'reborn');
-    const glow = waiting ? (ph.mode === 'ash' ? Math.min(1, ph.t / 2) : 1) : 0.25 + Math.sin(life.time * 1.7 + i) * 0.08;
-    scene.bodies[n.body].params = [0, 0, glow, 0];
+    scene.bodies[a.body].params = [0, 0, waiting ? (ph.mode === 'ash' ? 0.4 + Math.min(0.6, ph.t / 3) : 1) : 0.4 + Math.sin(life.time * 2.1 + i) * 0.08, 0];
   });
 };
 
-const stepSwifts = (scene: CanyonScene, life: CanyonLife, dt: number, cam: Cam) => {
-  const fl = life.flock;
-  const ph = life.phoenix;
-  const R = ph.R;
-  fl.t += dt;
-  const scared = len(sub(ph.pos, fl.pos)) < R * 7 && ph.mode !== 'ash';
-  if (fl.t > 5 || len(sub(fl.target, fl.pos)) < R * 2 || scared || !inView(scene, cam, fl.target, 0)) {
-    fl.target = viewSpot(scene, cam, fl.pos);
-    if (scared) {
-      // Away from the phoenix, the far side of the view.
-      const away = norm(sub(fl.pos, ph.pos));
-      fl.target = add(fl.pos, scl(away, R * 12));
-      fl.vel = add(fl.vel, scl(away, R * 8));
+/**
+ * The plants: burning ones flame and smoke as the char climbs them and may set
+ * their neighbours alight; charred ones smoulder and wait; then they sprout
+ * small and green and grow back. Vines sway all the while.
+ */
+const stepPlants = (scene: RuinsScene, life: RuinsLife, dt: number) => {
+  let burning = 0;
+  for (let i = 0; i < scene.plants.length; i++) {
+    const p = scene.plants[i];
+    const st = life.plants[i];
+    const b = scene.bodies[p.body];
+    if (p.kind === 'vine') b.live = { c: p.base, rot: rotZ(Math.sin(life.time * 1.1 + i * 1.7) * 0.05) };
+    if (st.state === 'green') continue;
+    if (st.state !== 'burning') scene.bodies[p.flame].scale = [0, 0, 0];
+    st.t += dt;
+    let char = 0, flame = 0, smoke = 0, size = 1;
+    if (st.state === 'burning') {
+      burning++;
+      const u = Math.min(1, st.t / BURN);
+      char = Math.min(1, u * 1.15);
+      flame = Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.1)) ** 0.5;
+      smoke = Math.min(1, st.t * 1.5);
+      // Partway through, the fire reaches across to its neighbours (not always).
+      if (!st.caught && st.t > BURN * 0.4) {
+        st.caught = true;
+        for (const j of st.near) if (rng() < 0.45) ignite(scene, j);
+      }
+      if (st.t >= BURN) { st.state = 'charred'; st.t = 0; }
+    } else if (st.state === 'charred') {
+      char = 1;
+      smoke = Math.max(0, 1 - st.t / 4) * 0.8;
+      size = 1 - Math.min(1, st.t) * 0.12;
+      if (st.t >= CHARRED) { st.state = 'growing'; st.t = 0; }
+    } else {
+      // Sprouting again from the foot, small and green, and growing to full size.
+      const u = Math.min(1, st.t / REGROW);
+      size = 0.08 + 0.92 * (1 - (1 - u) ** 2);
+      if (u >= 1) { st.state = 'green'; st.t = 0; size = 1; }
     }
-    fl.t = 0;
+    b.extra = [char, p.h, 0, 0];
+    b.params = [b.params?.[0] ?? 0, b.params?.[1] ?? 0, flame, b.params?.[3] ?? 0];
+    b.scale = [size, size, size];
+    scene.bodies[p.smoke].params = [0, 0, smoke, 0];
+    // The flames lick: their height jitters from frame to frame.
+    const fl = flame > 0.02 ? flame * (0.85 + rng() * 0.35) : 0;
+    scene.bodies[p.flame].scale = [Math.min(1, flame * 1.2), fl, Math.min(1, flame * 1.2)];
   }
-  const d = sub(fl.target, fl.pos);
-  fl.vel = add(fl.vel, scl(sub(scl(d, 1.2), scl(fl.vel, 1.6)), dt));
-  fl.pos = add(fl.pos, scl(fl.vel, dt));
-  for (let i = 0; i < life.swifts.length; i++) {
-    const sw = life.swifts[i];
-    const t = life.time * (1.6 + (i % 3) * 0.3) + sw.phase;
-    // Each swirls round the flock's centre on its own loop, darting.
-    const p = add(fl.pos, [sw.off[0] + Math.cos(t) * R * 2, sw.off[1] + Math.sin(t * 1.7) * R * 1.2, sw.off[2] + Math.sin(t) * R]);
-    const v: V3 = [-Math.sin(t) * 2 + fl.vel[0] / R, Math.cos(t * 1.7) * 2 + fl.vel[1] / R, Math.cos(t) + fl.vel[2] / R];
-    scene.bodies[sw.body].live = { c: p, rot: frameAlong(norm(len(v) > 1e-3 ? v : [1, 0, 0])) };
-    const flick = Math.sin(life.time * 22 + sw.phase) * 0.7;
-    sw.wings.forEach((w, s) => { scene.bodies[w].live = { c: [0, 0, 0], rot: rotX((s ? 1 : -1) * flick) }; });
+  life.burning = burning;
+};
+
+/** Whether something near `p` is dangerous to a small creature: the phoenix, or a fire. */
+const danger = (scene: RuinsScene, life: RuinsLife, p: V3, reach: number) => {
+  const ph = life.phoenix;
+  if (ph.mode !== 'ash' && len(sub(ph.pos, p)) < reach) return true;
+  if (life.burning === 0) return false;
+  for (let i = 0; i < scene.plants.length; i++) {
+    if (life.plants[i].state === 'burning' && len(sub(scene.plants[i].mid, p)) < reach * 0.7 + scene.plants[i].r) return true;
+  }
+  return false;
+};
+
+const stepMacaws = (scene: RuinsScene, life: RuinsLife, dt: number, cam: Cam) => {
+  const R = life.phoenix.R;
+  for (const m of life.macaws) {
+    m.t += dt;
+    const home = scene.perches[m.perch];
+    if (m.mode === 'sit') {
+      m.pos = [...home] as V3;
+      const scared = danger(scene, life, m.pos, R * 7);
+      // Off when frightened, and now and then for no reason at all.
+      if (scared || m.t > 9 + (m.body % 7)) {
+        m.mode = 'fly'; m.t = 0; m.loop = scared ? 3 + rng() * 2 : 0.5;
+        // A new perch, in view if there is one, away from the trouble.
+        const opts = scene.perches.map((_, i) => i).filter(i => i !== m.perch && inView(scene, cam, scene.perches[i], -20) && !danger(scene, life, scene.perches[i], R * 8));
+        m.perch = opts.length ? opts[Math.floor(rng() * opts.length)] : (m.perch + 1) % scene.perches.length;
+        m.dir = norm([m.dir[0] || 1, -1.5, 0]);
+      }
+    } else {
+      // A loop round the view first if frightened, then to the new perch.
+      m.loop -= dt;
+      const target = m.loop > 0 ? add(m.pos, add(scl(m.dir, R * 4), [Math.sin(life.time * 1.3 + m.body) * R * 3, -R, 0])) : add(scene.perches[m.perch], [0, -R * 0.3, 0]);
+      const goal = norm(sub(target, m.pos));
+      m.dir = steer(m.dir, goal, 3.2 * dt);
+      const speed = 230 * R / 30;
+      m.pos = add(m.pos, scl(m.dir, speed * dt));
+      if (m.loop <= 0 && len(sub(scene.perches[m.perch], m.pos)) < R * 0.9) { m.mode = 'sit'; m.t = rng() * 3; m.dir = [m.dir[0] >= 0 ? 1 : -1, 0, 0]; }
+    }
+    // Pose: upright on a perch, level in flight; wings folded or beating.
+    const flying = m.mode === 'fly';
+    const fwd: V3 = flying ? norm([m.dir[0] || 0.01, clamp(m.dir[1], -0.5, 0.5), m.dir[2] * 0.5]) : norm([m.dir[0] >= 0 ? 0.5 : -0.5, -0.85, 0.05]);
+    scene.bodies[m.body].live = { c: [m.pos[0], m.pos[1] - (flying ? 0 : R * 0.3), m.pos[2]], rot: frameAlong(fwd) };
+    m.flap += dt * (flying ? 12 : 0);
+    m.wings.forEach((w, s) => {
+      const side = s ? 1 : -1;
+      scene.bodies[w].live = { c: [0, 0, 0], rot: flying ? rotX(side * (Math.sin(m.flap) * 0.9 - 0.1)) : rotY(-side * Math.PI * 0.45) };
+    });
+    // On a perch the tail hangs; in flight it streams.
+    scene.bodies[m.tail].live = { c: [0, 0, 0], rot: rotZ(flying ? Math.sin(m.flap * 0.5) * 0.1 : Math.sin(life.time * 0.8 + m.body) * 0.06) };
   }
 };
 
+const stepButterflies = (scene: RuinsScene, life: RuinsLife, dt: number, cam: Cam) => {
+  const R = life.phoenix.R;
+  for (const bf of life.butterflies) {
+    bf.t += dt;
+    const p = scene.plants[bf.flower];
+    const st = life.plants[bf.flower];
+    const unsafe = st.state !== 'green' || danger(scene, life, p.mid, R * 4);
+    let target: V3;
+    if (bf.mode === 'dance') {
+      // A loose, looping dance over the flowers.
+      const t = life.time * 0.9 + bf.phase;
+      target = add(p.mid, [Math.sin(t * 1.3) * p.r * 1.1, -p.h * 0.45 + Math.sin(t * 2.1) * p.r * 0.5, Math.cos(t * 0.9) * p.r * 0.6]);
+      if (unsafe) { bf.mode = 'flee'; bf.t = 0; }
+    } else {
+      // Fleeing up and away, and drifting about up there until the flowers are back.
+      target = add(p.mid, [Math.sin(bf.phase) * R * 6, -R * 6 + Math.sin(life.time + bf.phase) * R, 0]);
+      if (!unsafe && bf.t > 3) { bf.mode = 'dance'; bf.t = 0; }
+    }
+    const stiff = bf.mode === 'flee' ? 4 : 2.2;
+    bf.vel = add(bf.vel, scl(sub(scl(sub(target, bf.pos), stiff), scl(bf.vel, 2 * Math.sqrt(stiff))), dt));
+    // A flutter: little jinks up and down.
+    bf.pos = add(bf.pos, scl(add(bf.vel, [0, Math.sin(life.time * 9 + bf.phase) * 30, 0]), dt));
+    const v = len(bf.vel) > 1 ? bf.vel : [1, 0, 0] as V3;
+    scene.bodies[bf.body].live = { c: bf.pos, rot: frameAlong(norm([v[0] || 0.01, clamp(v[1] / 200, -0.4, 0.4), v[2] * 0.3])) };
+    const open = 0.15 + Math.abs(Math.sin(life.time * 13 + bf.phase)) * 1.2;
+    bf.wings.forEach((w, s) => { scene.bodies[w].live = { c: [0, 0, 0], rot: rotX((s ? 1 : -1) * -open) }; });
+  }
+  void cam;
+};
+
 /** Runs the creatures for a frame of `dt` seconds. */
-export const stepLife = (scene: CanyonScene, dt: number, cam: Cam, pointer: { x: number; y: number } | null, rand: () => number = Math.random) => {
+export const stepLife = (scene: RuinsScene, dt: number, cam: Cam, pointer: { x: number; y: number } | null, rand: () => number = Math.random) => {
   rng = rand;
   const life = scene.life;
   if (!scene.centres) return;
   if (dt <= 0) {
-    if (!scene.bodies[life.phoenix.body].live) { stepPhoenix(scene, life, 0.001, cam, null); stepSwifts(scene, life, 0.001, cam); }
+    if (!scene.bodies[life.phoenix.body].live) { stepPhoenix(scene, life, 0.001, cam, null); stepPlants(scene, life, 0); stepMacaws(scene, life, 0.001, cam); stepButterflies(scene, life, 0.001, cam); }
     return;
   }
   life.time += dt;
   const n = Math.ceil(dt / 0.034);
   for (let i = 0; i < n; i++) stepPhoenix(scene, life, dt / n, cam, pointer);
   stepParticles(scene, life, dt);
-  stepSwifts(scene, life, dt, cam);
+  stepPlants(scene, life, dt);
+  stepMacaws(scene, life, dt, cam);
+  stepButterflies(scene, life, dt, cam);
 };
 
 /** Brings the phoenix into the visitor's view, gliding in from the side. */
-export const callPhoenix = (scene: CanyonScene, cam: Cam) => {
+export const callPhoenix = (scene: RuinsScene, cam: Cam) => {
   const ph = scene.life.phoenix;
   if (ph.mode === 'ash' || ph.mode === 'reborn') return;
   const from = fromScreen(scene, cam, cam.viewW + 120, cam.viewH * 0.3, -0.12 * scene.focal);
@@ -577,24 +785,40 @@ export const callPhoenix = (scene: CanyonScene, cam: Cam) => {
   ph.trail = freshTrail(from, ph.dir, ph.R * 14);
 };
 
-/** Sends the phoenix up the nearest thermal in view. */
-export const rideThermal = (scene: CanyonScene, cam: Cam) => {
+/** Sends the phoenix circling up over the nearest altar. */
+export const circleAltar = (scene: RuinsScene, cam: Cam) => {
   const ph = scene.life.phoenix;
   if (ph.mode !== 'glide') return;
   let best = -1, bestD = Infinity;
-  scene.thermals.forEach((t, i) => { const d = Math.abs(t.y - (cam.scrollY + cam.viewH * 0.7)); if (d < bestD) { bestD = d; best = i; } });
+  scene.altars.forEach((a, i) => { const d = Math.abs(a.top[1] - (cam.scrollY + cam.viewH * 0.6)); if (d < bestD) { bestD = d; best = i; } });
   if (best < 0) return;
-  const th = scene.thermals[best];
-  ph.mode = 'soar'; ph.t = 0; ph.thermal = best; ph.turn = 1;
-  ph.angle = Math.atan2(ph.pos[2] - th.z, ph.pos[0] - th.x);
-  ph.pos = [th.x + Math.cos(ph.angle) * ph.R * 4, th.y, th.z + Math.sin(ph.angle) * ph.R * 4];
+  const a = scene.altars[best].top;
+  ph.mode = 'soar'; ph.t = 0; ph.thermal = best; ph.turn = 1; ph.angle = 0;
+  ph.pos = [a[0] + ph.R * 4, a[1] - ph.R * 2, a[2]];
   ph.trail = freshTrail(ph.pos, ph.dir, ph.R * 14);
 };
 
+/** Sends the phoenix swooping at a plant in view. */
+export const swoop = (scene: RuinsScene, cam: Cam) => {
+  const ph = scene.life.phoenix;
+  const cands = plantsInView(scene, cam);
+  if ((ph.mode !== 'glide' && ph.mode !== 'soar') || !cands.length) return;
+  ph.mode = 'glide'; ph.strafe = cands[Math.floor(Math.random() * cands.length)]; ph.targetT = 0;
+};
+
 /** A click on the phoenix sets it burning. */
-export const clickAt = (scene: CanyonScene, cam: Cam, x: number, y: number) => {
+export const clickAt = (scene: RuinsScene, cam: Cam, x: number, y: number) => {
   const ph = scene.life.phoenix;
   const [px, py] = toScreen(scene, cam, ph.pos);
-  if (Math.hypot(px - x, py - y) < ph.R * 2.4) { scene.life.wantBurn = true; kindle(scene); }
+  if (Math.hypot(px - x, py - y) < ph.R * 2.4) { scene.life.wantBurn = true; kindle(scene); return; }
+  // A click on a plant sends the phoenix to set it alight.
+  let best = -1, bestD = Infinity;
+  scene.plants.forEach((p, i) => {
+    if (scene.life.plants[i].state !== 'green' || p.kind === 'vine') return;
+    const [qx, qy] = toScreen(scene, cam, p.mid);
+    const d = Math.hypot(qx - x, qy - y);
+    if (d < p.r * 1.2 + 10 && d < bestD) { bestD = d; best = i; }
+  });
+  if (best >= 0 && (ph.mode === 'glide' || ph.mode === 'soar')) { ph.mode = 'glide'; ph.strafe = best; ph.targetT = 0; }
 };
 

@@ -1,10 +1,10 @@
 import React, { createContext, useState, useContext, useCallback, useLayoutEffect, ReactNode } from 'react';
-import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadOrigami, loadTundra, loadCanyon } from '../lib/pageLoaders';
+import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadOrigami, loadTundra, loadRuins } from '../lib/pageLoaders';
 import { coverFirstLoad, movePage } from '../lib/pageTransition';
 
 type Theme = 'underwater' | 'deepsea';
-/** The pages: the aquarium, the pixel reef, the pixel pond, the shrine forest, deep space, the sky islands, the hot pot, the origami world, the aurora tundra and the phoenix canyon. */
-export type Page = 'aquarium' | 'reef' | 'pond' | 'shrine' | 'space' | 'sky' | 'hotpot' | 'origami' | 'tundra' | 'canyon';
+/** The pages: the aquarium, the pixel reef, the pixel pond, the shrine forest, deep space, the sky islands, the hot pot, the origami world, the aurora tundra and the phoenix ruins. */
+export type Page = 'aquarium' | 'reef' | 'pond' | 'shrine' | 'space' | 'sky' | 'hotpot' | 'origami' | 'tundra' | 'ruins';
 
 // Keep deep-sea support available while it is temporarily disabled in the UI.
 export const DEEP_SEA_MODE_ENABLED = false;
@@ -28,8 +28,8 @@ interface ThemeContextType {
   isOrigamiMode: boolean;
   /** The aurora tundra replaces whichever page was showing while on. */
   isTundraMode: boolean;
-  /** The phoenix canyon replaces whichever page was showing while on. */
-  isCanyonMode: boolean;
+  /** The phoenix ruins replace whichever page was showing while on. */
+  isRuinsMode: boolean;
   /** Which page is showing, and switching to another; the transition ripples out from `origin` if given. */
   page: Page;
   setPage: (page: Page, origin?: { x: number; y: number }) => void;
@@ -38,11 +38,11 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 /** The worlds a visit can open on; the archived aquarium is left out. */
-const WORLDS: Page[] = ['reef', 'pond', 'shrine', 'space', 'sky', 'hotpot', 'origami', 'tundra', 'canyon'];
+const WORLDS: Page[] = ['reef', 'pond', 'shrine', 'space', 'sky', 'hotpot', 'origami', 'tundra', 'ruins'];
 /** Each visit opens on a world picked at random; the switch moves between them as before. */
 const firstPage: Page = WORLDS[Math.floor(Math.random() * WORLDS.length)];
 // The 3D worlds build their scene before they can draw, so a visit that opens on one starts covered.
-if (firstPage === 'space' || firstPage === 'sky' || firstPage === 'hotpot' || firstPage === 'origami' || firstPage === 'tundra' || firstPage === 'canyon') coverFirstLoad(firstPage);
+if (firstPage === 'space' || firstPage === 'sky' || firstPage === 'hotpot' || firstPage === 'origami' || firstPage === 'tundra' || firstPage === 'ruins') coverFirstLoad(firstPage);
 
 // Switching pages remounts the content, so remember where the reader was.
 let pendingScrollY: number | null = null;
@@ -70,9 +70,9 @@ const preparePage = async (page: Page) => {
   } else if (page === 'tundra') {
     await loadTundra();
     await Promise.all([document.fonts?.load("16px 'Tundra Display'"), document.fonts?.load("16px 'Tundra Label'")]);
-  } else if (page === 'canyon') {
-    await loadCanyon();
-    await Promise.all([document.fonts?.load("16px 'Canyon Display'"), document.fonts?.load("16px 'Canyon Label'")]);
+  } else if (page === 'ruins') {
+    await loadRuins();
+    await Promise.all([document.fonts?.load("16px 'Ruins Display'"), document.fonts?.load("16px 'Ruins Label'")]);
   }
   else if (page === 'aquarium') await loadAquarium();
 };
@@ -88,20 +88,20 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [isHotpotMode, setIsHotpotMode] = useState(firstPage === 'hotpot');
   const [isOrigamiMode, setIsOrigamiMode] = useState(firstPage === 'origami');
   const [isTundraMode, setIsTundraMode] = useState(firstPage === 'tundra');
-  const [isCanyonMode, setIsCanyonMode] = useState(firstPage === 'canyon');
+  const [isRuinsMode, setIsRuinsMode] = useState(firstPage === 'ruins');
 
   const toggleTheme = () => {
     if (!DEEP_SEA_MODE_ENABLED) return;
     setTheme(prevTheme => (prevTheme === 'underwater' ? 'deepsea' : 'underwater'));
   };
 
-  const page: Page = isCanyonMode ? 'canyon' : isTundraMode ? 'tundra' : isOrigamiMode ? 'origami' : isHotpotMode ? 'hotpot' : isSkyMode ? 'sky' : isSpaceMode ? 'space' : isShrineMode ? 'shrine' : isPondMode ? 'pond' : isPixelMode ? 'reef' : 'aquarium';
+  const page: Page = isRuinsMode ? 'ruins' : isTundraMode ? 'tundra' : isOrigamiMode ? 'origami' : isHotpotMode ? 'hotpot' : isSkyMode ? 'sky' : isSpaceMode ? 'space' : isShrineMode ? 'shrine' : isPondMode ? 'pond' : isPixelMode ? 'reef' : 'aquarium';
 
   const setPage = useCallback((next: Page, origin?: { x: number; y: number }) => {
     const swap = () => {
       pendingScrollY = window.scrollY;
       // No page's look may outlive it (a hot reload can leave one behind); the next page adds its own.
-      document.documentElement.classList.remove('pond-theme', 'shrine-theme', 'space-theme', 'sky-theme', 'hotpot-theme', 'origami-theme', 'tundra-theme', 'canyon-theme');
+      document.documentElement.classList.remove('pond-theme', 'shrine-theme', 'space-theme', 'sky-theme', 'hotpot-theme', 'origami-theme', 'tundra-theme', 'ruins-theme');
       setIsPondMode(next === 'pond');
       setIsShrineMode(next === 'shrine');
       setIsSpaceMode(next === 'space');
@@ -109,7 +109,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setIsHotpotMode(next === 'hotpot');
       setIsOrigamiMode(next === 'origami');
       setIsTundraMode(next === 'tundra');
-      setIsCanyonMode(next === 'canyon');
+      setIsRuinsMode(next === 'ruins');
       if (next === 'reef' || next === 'aquarium') setIsPixelMode(next === 'reef');
     };
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { swap(); return; }
@@ -117,7 +117,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode, isOrigamiMode, isTundraMode, isCanyonMode, page, setPage }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode, isOrigamiMode, isTundraMode, isRuinsMode, page, setPage }}>
       {children}
     </ThemeContext.Provider>
   );

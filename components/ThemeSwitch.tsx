@@ -21,8 +21,8 @@ const ICONS: Record<SwitchPage, string[]> = {
   origami: ['.....X......', '....XX......', 'X..XXX.....X', 'XX.XXXX...XX', '.XXXXXXX.XX.', '..XXXXXXXX..', '...XXXXXX...', '....XXXX....', '............'],
   // A fox's head: tall ears, a long snout.
   tundra: ['X.......X...', 'XX.....XX...', 'XXX...XXX...', 'XXXXXXXXX...', 'XXXOXXXOXX..', 'XXXXXXXXXXXX', '.XXXXXXXXXXX', '..XXXXXX....', '....XX......'],
-  // A phoenix, wings raised, a flame of a tail beneath.
-  canyon: ['X....XX....X', 'XX..XXXX..XX', 'XXX.XXXX.XXX', '.XXXXXXXXXX.', '..XXXXXXXX..', '....XXXX....', '....XOOX....', '...XX..XX...', '..X......X..'],
+  // A stepped temple with a fire on its top.
+  ruins: ['.....X......', '....XXX.....', '.....X......', '...XXXXX....', '..XXXXXXX...', '..XXXOXXX...', '.XXXXOXXXX..', 'XXXXXOXXXXX.', 'XXXXXOXXXXXX'],
   // A lily pad with a frog's eyes peeping over it.
   pond: ['...XX..XX...', '...XX..XX...', '............', '...XXXX.....', '.XXXXXXXX...', 'XXXXXXXXX..X', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '...XXXXXX...'],
 };
@@ -35,7 +35,7 @@ const PAGES: { page: SwitchPage; label: string }[] = [
   { page: 'hotpot', label: 'Hotpot' },
   { page: 'origami', label: 'Origami' },
   { page: 'tundra', label: 'Aurora tundra' },
-  { page: 'canyon', label: 'Phoenix canyon' },
+  { page: 'ruins', label: 'Phoenix ruins' },
 ];
 
 const Icon: React.FC<{ page: SwitchPage }> = ({ page }) => {

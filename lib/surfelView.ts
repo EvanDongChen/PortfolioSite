@@ -17,6 +17,8 @@ export interface ViewConfig {
   palette: string[];
   /** Plain sky (no glow over it, no weather) keeps to the palette's first this many colours. */
   plainCount: number;
+  /** Colours from this index on are only for painted glows (smoke), never for light added to the sky. */
+  paintFrom?: number;
   /** Which way the light comes from (towards the light), normalised. */
   sunDir: number[];
   /** Shade where the light doesn't reach, and how much undersides are lifted by light bounced from below. */
@@ -26,6 +28,9 @@ export interface ViewConfig {
   gloomColour: V3;
   /** Materials whose edges keep their shade (glowing discs: the sun, the moon). */
   noEdge: number[];
+  /** What burnt surfels turn to, and the glowing edge of the burn (for worlds whose plants burn). */
+  charMat?: number;
+  emberMat?: number;
 }
 
 /** The light this frame, from the world's events. */
@@ -107,6 +112,21 @@ void main() {
   v_round = size > 3.0 ? 1.0 : 0.0;
   v_mat = a_info.y;
   float alb = a_info.z;
+  ${c.charMat !== undefined ? `if ((flags & ${F.char}) != 0) {
+    vec4 cv = texelFetch(u_obj, ivec2(o + 3, 0), 0);
+    if (cv.x > 0.001) {
+      // Lower parts first, speckled: each surfel has its own moment to catch.
+      float h = fract(sin(dot(a_pos, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+      float up = clamp(-lp.y / max(cv.y, 1.0), 0.0, 1.0);
+      float key = h * 0.45 + up * 0.55;
+      if (key < cv.x - 0.12) { v_mat = ${c.charMat}.0; alb = alb * 0.5 + 0.05; }
+      else if (key < cv.x) {
+        v_mat = ${c.emberMat}.0;
+        v_shade = clamp(0.55 + 0.4 * sin(u_time * 9.0 + h * 40.0), 0.0, 1.0);
+        return;
+      }
+    }
+  }` : ''}
   if ((flags & ${F.flow}) != 0) {
     alb += fract(lp.y / (a_info.x * 7.0) - u_time * 1.8 + a_pos.x * 0.13 + a_pos.z * 0.11) < 0.3 ? 0.3 : 0.0;
   }
@@ -281,7 +301,7 @@ void main() {
     col += g.rgb * 0.25;
   }
   bool plain = g.a < 0.01 && dot(g.rgb, g.rgb) < 0.0004 && u_gloom < 0.01 && u_flash < 0.01 && dot(u_tint, u_tint) < 0.0001;
-  int count = plain ? ${c.plainCount} : ${c.palette.length};
+  int count = plain ? ${c.plainCount} : g.a > 0.01 ? ${c.palette.length} : ${c.paintFrom ?? c.palette.length};
   float d1 = 1e9, d2 = 1e9;
   vec3 c1 = sky, c2 = sky;
   for (int i = 0; i < count; i++) {

@@ -39,6 +39,11 @@ export const F = {
   trail: 256,
   /** Shown only while the object's state is over a half. */
   lit: 1024,
+  /**
+   * Burns: as the body's char (`extra[0]`) rises from 0 to 1 the surfel turns to char, from the
+   * bottom of the body up (its height is `extra[1]`), speckled, with a glowing ember edge.
+   */
+  char: 2048,
 } as const;
 
 /** Glow flags. */
@@ -72,6 +77,8 @@ export interface Body {
   attach?: { parent: number; offset: V3 };
   /** Wobble amount, wobble base, blink or gate, phase. */
   params?: [number, number, number, number];
+  /** A spare texel for the shaders: char and height for burning plants. */
+  extra?: [number, number, number, number];
 }
 
 /** What every surfel world's scene has; each adds its own landmarks and life. */
@@ -345,7 +352,8 @@ export const poseBodies = (scene: SceneBase, t: number, out: Float32Array) => {
     out[o] = rot[0] * sc[0]; out[o + 1] = rot[1] * sc[1]; out[o + 2] = rot[2] * sc[2]; out[o + 3] = c[0];
     out[o + 4] = rot[3] * sc[0]; out[o + 5] = rot[4] * sc[1]; out[o + 6] = rot[5] * sc[2]; out[o + 7] = c[1];
     out[o + 8] = rot[6] * sc[0]; out[o + 9] = rot[7] * sc[1]; out[o + 10] = rot[8] * sc[2]; out[o + 11] = c[2];
-    out[o + 12] = 0; out[o + 13] = 0; out[o + 14] = 0; out[o + 15] = 0;
+    const x = b.extra;
+    out[o + 12] = x ? x[0] : 0; out[o + 13] = x ? x[1] : 0; out[o + 14] = x ? x[2] : 0; out[o + 15] = x ? x[3] : 0;
     const p = b.params;
     out[o + 16] = p ? p[0] : 0; out[o + 17] = p ? p[1] : 0; out[o + 18] = p ? p[2] : 0; out[o + 19] = p ? p[3] : 0;
   }

@@ -102,15 +102,15 @@ export const TUNDRA_COLORS: ThemeColors = {
   heroGradient: 'from-emerald-200 to-violet-400', contactIcon: 'text-emerald-300',
 };
 
-// Canyon: content on dusk violet, with flame-orange and gold accents.
-export const CANYON_COLORS: ThemeColors = {
+// Ruins: content on deep jungle green-black, with flame-orange and gold accents.
+export const RUINS_COLORS: ThemeColors = {
   ...UNDERWATER_COLORS,
-  text: 'text-orange-50', textLighter: 'text-orange-50/90', highlight: 'text-amber-300',
-  highlightStrong: 'text-amber-100', border: 'border-orange-200/25', timeline: 'bg-orange-300/35',
-  timelineDot: 'bg-orange-500', timelineDotBorder: 'border-[#1e1240]',
-  cardBg: 'bg-[#1e1240]/85', tagBg: 'bg-[#4a2066]/70', tagHoverBg: 'hover:bg-[#62286e]/80',
-  searchBg: 'bg-[#1e1240]/85', searchBorder: 'border-orange-300/30', searchRing: 'focus:ring-amber-300',
-  searchPlaceholder: 'placeholder-orange-100/50', periodBg: 'bg-[#4a2066]',
+  text: 'text-amber-50', textLighter: 'text-amber-50/90', highlight: 'text-amber-300',
+  highlightStrong: 'text-amber-100', border: 'border-emerald-200/25', timeline: 'bg-emerald-300/35',
+  timelineDot: 'bg-orange-500', timelineDotBorder: 'border-[#0e1e26]',
+  cardBg: 'bg-[#0e1e26]/85', tagBg: 'bg-[#1c3e3a]/70', tagHoverBg: 'hover:bg-[#25524a]/80',
+  searchBg: 'bg-[#0e1e26]/85', searchBorder: 'border-emerald-300/30', searchRing: 'focus:ring-amber-300',
+  searchPlaceholder: 'placeholder-amber-100/50', periodBg: 'bg-[#1c3e3a]',
   heroGradient: 'from-amber-200 to-red-500', contactIcon: 'text-amber-300',
 };
 

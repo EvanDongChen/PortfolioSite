@@ -10,4 +10,4 @@ export const loadSky = () => import('../pages/SkyApp');
 export const loadHotpot = () => import('../pages/HotpotApp');
 export const loadOrigami = () => import('../pages/OrigamiApp');
 export const loadTundra = () => import('../pages/TundraApp');
-export const loadCanyon = () => import('../pages/CanyonApp');
+export const loadRuins = () => import('../pages/RuinsApp');

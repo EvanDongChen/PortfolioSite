@@ -1,33 +1,34 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState, useCallback } from 'react';
 import PortfolioContent from '../components/PortfolioContent';
-import CanyonSky from '../components/canyon/CanyonSky';
+import RuinsSky from '../components/ruins/RuinsSky';
 import BackToTopButton from '../components/BackToTopButton';
 import ThemeSwitch from '../components/ThemeSwitch';
 import PerformanceButton from '../components/PerformanceButton';
 import PerformancePanel from '../components/PerformancePanel';
 import DiveCard from '../components/DiveCard';
-import { CANYON_COLORS } from '../lib/themeColors';
+import { RUINS_COLORS } from '../lib/themeColors';
 import { filterProjects, experiences, education, skills } from '../data/portfolio';
 import { useRestoreScrollAfterSwitch } from '../contexts/ThemeContext';
 import { markPageReady } from '../lib/pageTransition';
 import '../styles/pixel-theme.css';
-import '../styles/canyon-theme.css';
+import '../styles/ruins-theme.css';
 
 const BLINK_MS = 600;
 const HERO_EXTRA = <DiveCard />;
 
 /**
- * The portfolio over a sandstone canyon at dusk, where a phoenix glides between
- * the walls, rides the thermals and now and then burns away and is reborn, a
- * real 3D scene rendered as pixel art. It shares the reef page's pixel UI
- * (pixel-theme.css), re-coloured and re-lettered by canyon-theme.css.
+ * The portfolio over temple ruins in a jungle at twilight, where a phoenix
+ * glides between the ruins, sets the jungle alight as it passes (the plants
+ * burn and later grow back) and is reborn from the fire altars, a real 3D
+ * scene rendered as pixel art. It shares the reef page's pixel UI
+ * (pixel-theme.css), re-coloured and re-lettered by ruins-theme.css.
  */
-const CanyonApp: React.FC = () => {
+const RuinsApp: React.FC = () => {
   useRestoreScrollAfterSwitch();
   useLayoutEffect(() => {
     const root = document.documentElement;
-    root.classList.add('pixel-theme', 'canyon-theme');
-    return () => root.classList.remove('pixel-theme', 'canyon-theme');
+    root.classList.add('pixel-theme', 'ruins-theme');
+    return () => root.classList.remove('pixel-theme', 'ruins-theme');
   }, []);
   useEffect(() => {
     const root = document.documentElement;
@@ -44,11 +45,11 @@ const CanyonApp: React.FC = () => {
   const closePerformancePanel = useCallback(() => setIsPerformancePanelOpen(false), []);
 
   return (
-    <div className="relative min-h-screen text-white overflow-x-hidden bg-[#28164e]">
-      <CanyonSky onReady={markPageReady} />
+    <div className="relative min-h-screen text-white overflow-x-hidden bg-[#14283a]">
+      <RuinsSky onReady={markPageReady} />
       <PortfolioContent
         theme="underwater"
-        colors={CANYON_COLORS}
+        colors={RUINS_COLORS}
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
         filteredProjects={filteredProjects}
@@ -66,4 +67,4 @@ const CanyonApp: React.FC = () => {
   );
 };
 
-export default CanyonApp;
+export default RuinsApp;
