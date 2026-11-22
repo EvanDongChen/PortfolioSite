@@ -11,7 +11,8 @@
  *   the pad dipping under them as they land; the cursor sends them hopping off;
  * - boats sail slowly about, rocking, steering round islands and pads.
  * Anything resting can unfold back into its sheet and refold into something
- * else, and does so now and then in view (`direct`), or when clicked (`poke`).
+ * else. `direct` stages one of these in view every 3-6 s, mostly a fresh sheet
+ * dropping in; a click does it at once (`poke`).
  */
 
 import { V3 } from '../space/space';
@@ -150,7 +151,7 @@ export const populateLife = (B: Builder, o: PopOpts): OrigamiLife => {
     papers.push(b);
   }
   // Spare sheets, waiting off stage for the director to drop them in.
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 6; i++) {
     const p = buildPaper(B, SIZE.crane * k, pick(COLOURS()), 'crane', rand);
     p.mode = 'park';
     papers.push(p);
@@ -563,17 +564,17 @@ export const poke = (sc: OrigamiScene, cam: OrigamiCamera, sx: number, sy: numbe
   return true;
 };
 
-/** Every so often, stage a fold in view: a sheet drops in, or something resting there unfolds and refolds. */
+/** Every few seconds, stage a fold in view: usually a sheet drops in, sometimes something resting there unfolds and refolds. */
 const direct = (sc: OrigamiScene, dt: number, cam: OrigamiCamera) => {
   const life = sc.life;
   life.nextShow -= dt;
   if (life.nextShow > 0) return;
   const busy = life.papers.filter(p => (p.mode === 'fold' || p.mode === 'unfold' || p.mode === 'fall') && inView(cam, p.p[2], 0)).length;
-  if (busy >= 2) { life.nextShow = 3; return; }
-  life.nextShow = 9 + Math.random() * 8;
+  if (busy >= 4) { life.nextShow = 1.5; return; }
+  life.nextShow = 3 + Math.random() * 3;
   const first = life.shows++ === 0;
   const idle = life.papers.filter(p => idleInView(p, cam));
-  if (!first && idle.length && Math.random() < 0.45) {
+  if (!first && idle.length && Math.random() < 0.25) {
     const p = idle[Math.floor(Math.random() * idle.length)];
     freePad(sc, p);
     p.v = [0, 0, 0];

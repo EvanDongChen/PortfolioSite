@@ -107,11 +107,12 @@ int cover(ivec2 p) {
 }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
-// The water's tessellation: triangles this many CSS px across, their corners rising and falling slowly.
+// The water's tessellation: triangles this many CSS px across, each tipped a little, holding still
+// (a triangle that tilts in time pops from shade to shade, which flickers).
 const float L = 46.0;
 vec3 corner(vec2 v) {
-  float h = sin(v.x * 0.9 + v.y * 0.35 + u_time * 0.55 + hash(v) * 5.0) * 0.6
-          + sin(v.y * 1.25 - v.x * 0.45 - u_time * 0.4) * 0.4;
+  float h = sin(v.x * 0.9 + v.y * 0.35 + hash(v) * 5.0) * 0.6
+          + sin(v.y * 1.25 - v.x * 0.45) * 0.4;
   return vec3(L * (v.x + 0.5 * v.y), L * 0.8660254 * v.y, h * L * 0.2);
 }
 
@@ -158,8 +159,6 @@ void main() {
   float id = hash(cell * 2.0 + (up ? 0.0 : 1.0) + 0.5);
   shade += (id - 0.5) * 0.3;
   int idx = int(floor(shade + 0.5));
-  // Now and then a triangle catches the light.
-  if (hash(cell + floor(u_time * 0.5 + id * 7.0) * 0.37) > 0.997) idx += 2;
   // Shadows of things above the water, and rings where things land.
   for (int i = 0; i < 32; i++) {
     if (i >= u_shadowN) break;
