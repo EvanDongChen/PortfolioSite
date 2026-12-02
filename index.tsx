@@ -4,7 +4,10 @@ import PixelApp from './pages/PixelApp';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { PerformanceProvider } from './contexts/PerformanceContext';
 import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot } from './lib/pageLoaders';
+import { initAnalytics } from './lib/analytics';
 import './index.css';
+
+initAnalytics();
 
 // The reef is bundled with the entry; every other page's code is fetched when it's
 // needed (the first visit opens on a world picked at random, see ThemeContext).

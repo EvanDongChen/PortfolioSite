@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useCallback, useLayoutEffect, ReactNode } from 'react';
 import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot } from '../lib/pageLoaders';
 import { coverFirstLoad, movePage } from '../lib/pageTransition';
+import { track } from '../lib/analytics';
 
 type Theme = 'underwater' | 'deepsea';
 /** The pages: the aquarium, the pixel reef, the pixel pond, the shrine forest, deep space, the sky islands and the hot pot. */
@@ -37,6 +38,7 @@ const WORLDS: Page[] = ['reef', 'pond', 'shrine', 'space', 'sky', 'hotpot'];
 const firstPage: Page = WORLDS[Math.floor(Math.random() * WORLDS.length)];
 // The 3D worlds build their scene before they can draw, so a visit that opens on one starts covered.
 if (firstPage === 'space' || firstPage === 'sky' || firstPage === 'hotpot') coverFirstLoad(firstPage);
+track(`world-start/${firstPage}`, `Opened on the ${firstPage}`);
 
 // Switching pages remounts the content, so remember where the reader was.
 let pendingScrollY: number | null = null;
@@ -80,6 +82,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const page: Page = isHotpotMode ? 'hotpot' : isSkyMode ? 'sky' : isSpaceMode ? 'space' : isShrineMode ? 'shrine' : isPondMode ? 'pond' : isPixelMode ? 'reef' : 'aquarium';
 
   const setPage = useCallback((next: Page, origin?: { x: number; y: number }) => {
+    track(`world/${next}`, `Switched to the ${next}`);
     const swap = () => {
       pendingScrollY = window.scrollY;
       // No page's look may outlive it (a hot reload can leave one behind); the next page adds its own.
