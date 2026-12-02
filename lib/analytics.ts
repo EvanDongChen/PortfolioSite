@@ -4,7 +4,7 @@
 //
 // Set GOATCOUNTER_CODE to the site code you picked at goatcounter.com
 // (the "evanchen" in evanchen.goatcounter.com). Leave it empty to turn counting off.
-const GOATCOUNTER_CODE = '';
+const GOATCOUNTER_CODE = 'evandongchen';
 
 type GoatCounter = {
   count?: (vars: { path: string; title?: string; event?: boolean }) => void;
