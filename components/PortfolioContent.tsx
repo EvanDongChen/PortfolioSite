@@ -8,6 +8,7 @@ import SandDune from './SandDune';
 import ProfilePhoto from './ProfilePhoto';
 import { GitHubIcon, LinkedInIcon, MailIcon, SearchIcon } from './Icons';
 import { Project, Experience, Education } from '../types';
+import { track } from '../lib/analytics';
 
 interface PortfolioContentProps {
   theme: string;
@@ -36,6 +37,7 @@ const PortfolioContent: React.FC<PortfolioContentProps> = ({
   const openProject = useCallback((title: string, trigger: HTMLButtonElement) => {
     modalTriggerRef.current = trigger;
     setOpenTitle(title);
+    track(`project/${title}`, `Opened project: ${title}`);
   }, []);
 
   const closeProject = useCallback(() => {
