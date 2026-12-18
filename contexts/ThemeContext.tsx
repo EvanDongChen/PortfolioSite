@@ -32,12 +32,12 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-/** The worlds a visit can open on; the archived aquarium is left out. */
-const WORLDS: Page[] = ['reef', 'pond', 'shrine', 'space', 'sky', 'hotpot'];
+/** The worlds a visit can open on; the archived aquarium and the hot pot are left out (the hot pot is still on the switch). */
+const WORLDS: Page[] = ['reef', 'pond', 'shrine', 'space', 'sky'];
 /** Each visit opens on a world picked at random; the switch moves between them as before. */
 const firstPage: Page = WORLDS[Math.floor(Math.random() * WORLDS.length)];
 // The 3D worlds build their scene before they can draw, so a visit that opens on one starts covered.
-if (firstPage === 'space' || firstPage === 'sky' || firstPage === 'hotpot') coverFirstLoad(firstPage);
+if (firstPage === 'space' || firstPage === 'sky') coverFirstLoad(firstPage);
 track(`world-start/${firstPage}`, `Opened on the ${firstPage}`);
 
 // Switching pages remounts the content, so remember where the reader was.
