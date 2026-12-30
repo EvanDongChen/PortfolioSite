@@ -849,6 +849,12 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 1
   };
 };
 
+/** Moves the sea of cloud to the foot of a page that's turned out a little taller or shorter than its scene was built for. */
+export const setFoot = (scene: SkyScene, pageH: number) => {
+  for (const b of scene.bodies) if (b.kind === 'sea') b.pos[1] += pageH - scene.pageH;
+  scene.pageH = pageH;
+};
+
 // ------------------------------------------------------------------ camera ---
 
 /** The camera, as the view draws with it. */

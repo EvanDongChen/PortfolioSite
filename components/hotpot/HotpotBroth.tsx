@@ -1,11 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { Clear, HotpotScene, buildScene } from '../../lib/hotpot/hotpot';
+import { HotpotScene, buildScene } from '../../lib/hotpot/hotpot';
 import { dragTo, foodAt, grabAt, pluckNow, pourIn, pressAt, releaseDrag, rollingBoil } from '../../lib/hotpot/hotpotLife';
 import { HotpotDebugActions } from './HotpotDebugPanel';
 import { HotpotView } from '../../lib/hotpot/hotpotView';
 import { startEvent } from '../../lib/hotpot/hotpotEvents';
 import { eatIfDipped } from '../../lib/hotpot/hotpotSauce';
 import { usePerformance, PerformanceTier } from '../../contexts/PerformanceContext';
+import { Stage, makeStage, measure } from '../../lib/stage';
 
 // Screen pixels per art pixel; phones get a finer grid so the ingredients keep their detail.
 const PIXEL_SIZE: Record<PerformanceTier, number> = { high: 4, medium: 5, low: 6 };
@@ -14,6 +15,8 @@ const pixelFor = (tier: PerformanceTier, w: number) => (w < 640 ? Math.max(3, PI
 const LEAN = 28;
 const REBUILD_MS = 250;
 
+const takeStage = makeStage('hotpot', 'hotpot-broth', canvas => new HotpotView(canvas, PIXEL_SIZE.high), () => new Worker(new URL('../../lib/hotpot/hotpotWorker.ts', import.meta.url), { type: 'module' }));
+
 interface HotpotBrothProps {
   onReady: () => void;
   /** Whether the sauce bar is pulled out. */
@@ -21,16 +24,6 @@ interface HotpotBrothProps {
   /** Filled in with what the debug panel can do. */
   debug?: React.MutableRefObject<HotpotDebugActions | null>;
 }
-
-/** The hero's text, in page coordinates, for the ingredients to keep off. */
-const heroClear = (): Clear[] => {
-  const out: Clear[] = [];
-  for (const el of document.querySelectorAll('#home > *')) {
-    const r = el.getBoundingClientRect();
-    out.push({ x: r.left, y: r.top + window.scrollY, w: r.width, h: r.height });
-  }
-  return out;
-};
 
 /**
  * The hot pot behind the content: a 3D scene drawn as pixel art (see
@@ -42,7 +35,7 @@ const heroClear = (): Clear[] => {
 const HotpotBroth: React.FC<HotpotBrothProps> = ({ onReady, debug, sauceOpen = false }) => {
   const sauceRef = useRef(sauceOpen);
   sauceRef.current = sauceOpen;
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const { tier, reducedMotion, frameRate } = usePerformance();
   const settings = useRef({ tier, reducedMotion, frameRate });
   settings.current = { tier, reducedMotion, frameRate };
@@ -52,47 +45,43 @@ const HotpotBroth: React.FC<HotpotBrothProps> = ({ onReady, debug, sauceOpen = f
   debugRef.current = debug;
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    let view: HotpotView;
+    let stage: Stage<HotpotView>;
     try {
-      view = new HotpotView(canvas, pixelFor(settings.current.tier, window.innerWidth));
+      stage = takeStage();
     } catch (err) {
       if (import.meta.env.DEV) console.error(err);
       readyRef.current();
       return;
     }
-    let built = { w: 0, h: 0, page: 0 };
+    const { canvas, view, worker, ahead } = stage;
+    hostRef.current?.append(canvas);
+    let built = ahead?.layout ?? measure('hotpot');
     let hasScene = false;
-    // The scene takes a moment to build, so it's built in a worker where possible.
-    let worker: Worker | null = null;
-    try {
-      worker = new Worker(new URL('../../lib/hotpot/hotpotWorker.ts', import.meta.url), { type: 'module' });
-    } catch {
-      worker = null;
-    }
     let buildId = 0;
-    if (worker) {
-      worker.onmessage = (e: MessageEvent<{ id: number; scene: HotpotScene }>) => {
-        if (e.data.id !== buildId) return;
-        view.setScene(e.data.scene);
-        hasScene = true;
-      };
-    }
-    const build = () => {
-      const w = window.innerWidth, h = window.innerHeight;
-      const page = Math.max(document.documentElement.scrollHeight, h);
-      const clear = heroClear();
-      built = { w, h, page };
-      if (worker) worker.postMessage({ id: ++buildId, w, h, page, clear });
-      else { view.setScene(buildScene(w, h, page, clear)); hasScene = true; }
+    // The scene takes a moment to build, so it's built in a worker where possible.
+    const onMail = (e: MessageEvent<{ id: number; scene: HotpotScene }>) => {
+      const { id, scene } = e.data;
+      if (id !== buildId) return;
+      // The food keeps to the page as it turned out, if its scene was started on before the page was up.
+      const { page, hero } = measure('hotpot');
+      scene.life.pageH = page;
+      scene.life.clear = hero;
+      view.setScene(scene);
+      hasScene = true;
     };
-    build();
+    if (worker) worker.onmessage = onMail;
+    const build = () => {
+      built = measure('hotpot');
+      if (worker) worker.postMessage({ id: ++buildId, ...built });
+      else { view.setScene(buildScene(built.w, built.h, built.page, built.hero)); hasScene = true; }
+    };
+    // A scene that was started on before the page was up is here already, or on its way.
+    if (ahead) ahead.mail.forEach(onMail);
+    else build();
 
     let rebuildTimer = 0;
     const maybeRebuild = () => {
-      const w = window.innerWidth, h = window.innerHeight;
-      const page = document.documentElement.scrollHeight;
+      const { w, h, page } = measure('hotpot');
       if (w === built.w && Math.abs(h - built.h) < built.h * 0.2 && Math.abs(page - built.page) < built.page * 0.08) return;
       clearTimeout(rebuildTimer);
       rebuildTimer = window.setTimeout(build, REBUILD_MS);
@@ -241,18 +230,12 @@ const HotpotBroth: React.FC<HotpotBrothProps> = ({ onReady, debug, sauceOpen = f
       document.removeEventListener('visibilitychange', onVisibility);
       worker?.terminate();
       view.dispose();
+      canvas.remove();
       if (debugRef.current) debugRef.current.current = null;
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="hotpot-broth fixed left-0 top-0 pointer-events-none"
-      style={{ zIndex: 0, imageRendering: 'pixelated' }}
-    />
-  );
+  return <div ref={hostRef} aria-hidden="true" />;
 };
 
 export default HotpotBroth;

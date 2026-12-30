@@ -1,10 +1,11 @@
+import type { Layout } from '../stage';
 import { Builder, buildScene } from './space';
 
 /**
  * Builds space scenes off the main thread; the surfel buffers come back transferred.
  * The first screen's part comes first, then `more`: the surfels of everything further down.
  */
-self.onmessage = (e: MessageEvent<{ id: number; w: number; h: number; page: number }>) => {
+self.onmessage = (e: MessageEvent<Layout & { id: number }>) => {
   const { id, w, h, page } = e.data;
   const further: ((B: Builder) => void)[] = [];
   const scene = buildScene(w, h, page, undefined, further);

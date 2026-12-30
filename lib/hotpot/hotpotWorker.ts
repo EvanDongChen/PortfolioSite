@@ -1,8 +1,9 @@
-import { Clear, buildScene } from './hotpot';
+import type { Layout } from '../stage';
+import { buildScene } from './hotpot';
 
 /** Builds hot pot scenes off the main thread; the surfel buffers come back transferred. */
-self.onmessage = (e: MessageEvent<{ id: number; w: number; h: number; page: number; clear: Clear[] }>) => {
-  const { id, w, h, page, clear } = e.data;
-  const scene = buildScene(w, h, page, clear);
+self.onmessage = (e: MessageEvent<Layout & { id: number }>) => {
+  const { id, w, h, page, hero } = e.data;
+  const scene = buildScene(w, h, page, hero);
   (self as unknown as Worker).postMessage({ id, scene }, [scene.solid.buffer, scene.glow.buffer]);
 };
