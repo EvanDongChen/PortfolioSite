@@ -36,7 +36,8 @@ const Pane: React.FC<Props> = ({ project, turn }) => {
       const shatter = makeShatter(canvas);
       if (!shatter) return;
       canvas.className = 'm-shards';
-      canvas.style.inset = `${-ROOM.y * 50}% ${-ROOM.x * 50}%`;
+      // Its size as well as its place: left to itself it would be as big as its pixels.
+      Object.assign(canvas.style, { left: `${-ROOM.x * 50}%`, top: `${-ROOM.y * 50}%`, width: `${100 + ROOM.x * 100}%`, height: `${100 + ROOM.y * 100}%` });
       host.append(canvas);
       glass.current = { canvas, shatter };
       if (shown.current) readyPicture(shown.current.image);
