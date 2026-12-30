@@ -14,9 +14,10 @@ sphere(B, body, R, sp(z), d => ({ mat: M.moon, alb: 0.5 + noise(d) }));
   surface function gets the unit direction and returns `{ mat, alb, n?, h?,
   flags? }`, or `null` to leave a gap (cloud shells use that).
 - `lumpy` makes a noisy rock with normals taken from its bumps.
-- For a part offset from the body's centre (an eye, a foot), record
-  `B.solid.length` before calling `sphere`, then add the offset to x, y and z
-  of every surfel from that index (stride 11).
+- For a part offset from the body's centre (an eye, a foot), use `ball` in
+  `spaceAliens.ts`, a `sphere` moved to a spot in its body's frame.
+- Wrap what places surfels in `put(y, z, r, B => ...)`, so things further down the
+  page don't hold up the first screen (see pipeline.md).
 - Add the new `kind` to `BodyKind`. If it's big, add it to `obstaclesOf` so
   later placements avoid it. The debug panel's "go to" finds bodies by kind.
 

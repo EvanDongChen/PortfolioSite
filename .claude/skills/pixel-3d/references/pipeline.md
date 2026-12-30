@@ -97,5 +97,23 @@ worker) when the window width, height or page height changes a lot.
 - Art pixel: 4 CSS px (5 or 6 on lower tiers, 3 on phones).
 - `SPACING` 3 CSS px between surfels as seen on screen, discs 1.7× that wide.
   Small detailed things (blips, flowers) use half the spacing.
-- The scene is about 260k surfels and 2k glows on a desktop page; it builds in
-  about 0.5 s in the worker and draws at 60 fps on integrated graphics.
+- The scene is about 600k surfels and 3k glows on a desktop page; the first
+  screen's part builds in about 0.15 s in the worker, the rest in another 0.2 s,
+  and it draws at 60 fps on integrated graphics.
+
+## Getting it on screen quickly
+
+The space page is the first thing a visitor sees, so its start is kept short:
+
+- The view only starts its shaders compiling (`startProgram` in
+  `lib/shaders.ts`); the host asks `view.ready()` each frame, and by the time the
+  worker's scene arrives they're usually done. Don't ask for a program's status
+  or uniforms before then: that waits for the compile, a third of a second.
+- The worker posts what the first screen shows, then the surfels of everything
+  further down (`more`, drawn as a second batch by `addSolid`). Build surfels
+  through `put(y, z, r, B => ...)` and they go in the right part. `rand` and
+  `glowAt` must stay outside it: the order of `rand` calls is the whole layout.
+- Surfels go into a `Rows` (`lib/rows.ts`), already in the form that's uploaded.
+  To move ones just placed, write to `B.solid.data`.
+- To check a change to the builders, bundle the old and new `space.ts` with
+  esbuild and compare `buildScene`'s output: it should match number for number.
