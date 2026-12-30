@@ -20,6 +20,17 @@ export const makeCanvas = (w: number, h: number): HTMLCanvasElement => {
   return c;
 };
 
+/**
+ * A blank canvas kept in main memory rather than on the graphics card, for a
+ * sprite whose pixels are read back: that costs a millisecond or two a time
+ * from the card. Not for the rest, which are quicker to draw from the card.
+ */
+export const makeReadable: typeof makeCanvas = (w, h) => {
+  const c = makeCanvas(w, h);
+  c.getContext('2d', { willReadFrequently: true });
+  return c;
+};
+
 /** Draws a character map, on a canvas from `blank`; characters missing from `colors` are transparent. */
 export const fromRows = (rows: string[], colors: Record<string, Rgb>, blank = makeCanvas) => {
   // Rows may be ragged; shorter ones are padded with transparency.

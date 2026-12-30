@@ -21,6 +21,8 @@ const LEAN_RECOVER_MS = 5;
 const LEAN_HOLD_MS = 1500;
 const RECOVER_HOLD_MS = 8000;
 const INSPECT_INTERVAL_MS = 100;
+/** How long (ms) each frame may spend painting what's further down the page, until it's all painted. */
+const AHEAD_MS = 4;
 /** How close (page pixels) a click or tap must be to pick a creature. */
 const CLICK_REACH = 32;
 
@@ -328,6 +330,7 @@ export class PondEngine {
       else if (!this.leanSince) this.leanSince = now;
       else if (now - this.leanSince > (want ? LEAN_HOLD_MS : RECOVER_HOLD_MS)) { view.lean = want; this.leanSince = 0; }
     }
+    view.paintAhead(AHEAD_MS);
     if (now - this.lastStats > STATS_INTERVAL_MS) {
       this.lastStats = now;
       this.checkLine();

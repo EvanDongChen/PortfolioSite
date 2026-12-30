@@ -152,6 +152,9 @@ export class PondView {
   private floraBands = new Map<number, HTMLCanvasElement | null>();
   private floraOf: Flora[] | null = null;
   private floraCount = 0;
+  /** What's still to be painted before anyone scrolls to it (see paintAhead), nearest last. */
+  private ahead: (() => void)[] = [];
+  private aheadOf: Flora[] | null = null;
   private frondRuns: number[][] = Array.from({ length: DUCKWEED.length + 2 }, () => []);
 
   constructor(
@@ -269,6 +272,30 @@ export class PondView {
     this.renderBed(this.backlogRow, n, new Uint32Array(this.backlogImage.data.buffer));
     this.floorCtx.putImageData(this.backlogImage, 0, this.backlogRow, 0, 0, pond.w, n);
     this.backlogRow += n;
+  }
+
+  /**
+   * Paints the plants, stones and wood of the rest of the page for `ms`, the
+   * nearest first, so that scrolling a long way at once doesn't have to wait
+   * for them over bare water. Does nothing once it's all been painted.
+   */
+  paintAhead(ms: number) {
+    const { pond } = this;
+    if (pond.flora !== this.aheadOf) {
+      this.aheadOf = pond.flora;
+      const list: { z: number; paint: () => void }[] = [];
+      for (const f of pond.flora) list.push({ z: f.z, paint: () => this.floraSprite(f) });
+      for (let k = 0; k * FLORA_BAND < pond.h; k++) list.push({ z: (k + 1) * FLORA_BAND, paint: () => this.floraBand(k) });
+      for (const s of pond.stones) list.push({ z: s.z, paint: () => stoneSprite(s.seed, s.w, s.ht) });
+      for (const r of pond.rocks) for (const frame of [0, 1]) list.push({ z: r.z, paint: () => rockSprite(r.seed, r.w, r.ht, rockAbove(r), frame) });
+      for (const l of pond.logs) list.push({ z: l.z, paint: () => logSprite(l.seed, l.len, logThickness(l.len)) });
+      for (const b of pond.boughs) list.push({ z: b.z, paint: () => boughSprite(b.seed, b.len) });
+      for (const p of pond.pads) list.push({ z: p.z, paint: () => padSprite(p.r, p.notch, p.palette) });
+      const from = this.scrollY / this.px;
+      this.ahead = list.sort((a, b) => Math.abs(b.z - from) - Math.abs(a.z - from)).map(item => item.paint);
+    }
+    const until = performance.now() + ms;
+    while (this.ahead.length && performance.now() < until) this.ahead.pop()!();
   }
 
   private makeFloorImage(rows: number) {

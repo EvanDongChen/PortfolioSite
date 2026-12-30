@@ -5,21 +5,13 @@
 // the moonlight, with warm lantern light and vermilion as the jewels. Edges
 // are shaded in each thing's own colours, never outlined.
 
-import { Rgb, cached, fromRows as drawRows, makeCanvas } from '../reef/pixelOceanArt';
+import { Rgb, cached, fromRows as drawRows, makeCanvas, makeReadable as blank } from '../reef/pixelOceanArt';
 import { bridgeDeck, bridgeRise } from './shrine';
 
 export { makeCanvas };
 
-/**
- * A sprite's canvas, kept in main memory rather than on the graphics card: each
- * sprite that comes near a lantern is read back for its lit edge (see rimSprite),
- * which costs a millisecond or two apiece from the card.
- */
-const blank: typeof makeCanvas = (w, h) => {
-  const c = makeCanvas(w, h);
-  c.getContext('2d', { willReadFrequently: true });
-  return c;
-};
+// Sprites are drawn on canvases that are quick to read (`blank`): each one that
+// comes near a lantern is read back for its lit edge (see rimSprite).
 const fromRows = (rows: string[], colours: Record<string, Rgb>) => drawRows(rows, colours, blank);
 
 /** The forest floor, the water and the light. */
