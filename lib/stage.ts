@@ -88,5 +88,5 @@ export const makeStage = <V extends { dispose: () => void }>(page: string, name:
   };
 };
 
-/** Starts on a page, if it's a 3D world and its code is in. */
+/** Starts on a 3D world whose code is in. */
 export const setStage = (page: string) => starts.get(page)?.();

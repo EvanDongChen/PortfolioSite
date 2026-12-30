@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useCallback, useLayoutEffect, ReactNode } from 'react';
 import { loadAquarium, loadReef, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden, loadMoon, loadHeist } from '../lib/pageLoaders';
 import { coverFirstLoad, movePage } from '../lib/pageTransition';
+import { setStage } from '../lib/stage';
 import { track } from '../lib/analytics';
 
 type Theme = 'underwater' | 'deepsea';
@@ -64,12 +65,15 @@ export const preparePage = async (page: Page) => {
     await Promise.all([document.fonts?.load("16px 'Shrine Display'"), document.fonts?.load("16px 'Shrine Label'")]);
   } else if (page === 'space') {
     await loadSpace();
+    setStage('space');
     await Promise.all([document.fonts?.load("16px 'Space Display'"), document.fonts?.load("16px 'Space Label'")]);
   } else if (page === 'sky') {
     await loadSky();
+    setStage('sky');
     await Promise.all([document.fonts?.load("italic 600 16px 'Sky Display'"), document.fonts?.load("italic 600 16px 'Sky Label'")]);
   } else if (page === 'hotpot') {
     await loadHotpot();
+    setStage('hotpot');
     await Promise.all([document.fonts?.load("16px 'Hotpot Display'"), document.fonts?.load("16px 'Hotpot Label'")]);
   } else if (page === 'golden') {
     await loadGolden();
