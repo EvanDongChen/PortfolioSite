@@ -375,3 +375,7 @@ html.ui-hidden :is(
 .theme-transition-particle-surface {
   animation: transitionParticleSurface var(--tp-duration, 900ms) ease-out var(--tp-delay, 0ms) forwards;
 }
+
+/* A flat page being run through behind its curtain (lib/usePageEntrance): everything's caught partway through its entrance, since a thing's drawn differently when it's moving. */
+html.rehearsing main :is(*, *::before, *::after) { animation-delay: -0.12s !important; animation-play-state: paused !important; transition: none !important; }
+html.rehearsing main .is-waiting > * { opacity: 1 !important; }

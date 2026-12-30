@@ -61,6 +61,7 @@ export const markPageReady = () => { onReady?.(); };
 // And may ask to be told when the cover starts to come off (straight away, if there isn't one).
 let covering = false;
 let onOpen: (() => void) | null = null;
+export const isCovered = () => covering;
 export const whenUncovered = (tell: () => void) => { if (covering) onOpen = tell; else tell(); };
 
 let running = false;
