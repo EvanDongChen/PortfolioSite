@@ -104,7 +104,8 @@ export class ShrineEngine {
   /** When the draw cost crossed the line for going lean (or back), if it is still past it. */
   private leanSince = 0;
   private drawnScroll = Number.NaN;
-  private lastStats = 0;
+  /** The first report goes out with the first frame: it tells the page there's a world to see. (A worker's clock starts at 0.) */
+  private lastStats = -Infinity;
   private lastInspect = 0;
   private speed = 1;
   private hovered: ShrineCreature | null = null;
