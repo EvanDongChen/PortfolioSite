@@ -14,7 +14,7 @@ Scroll through my projects and experience while a whole reef, a pond, a moonlit 
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-38bdf8?logo=tailwindcss&logoColor=white)
 ![GitHub Pages](https://img.shields.io/badge/deployed%20on-GitHub%20Pages-222?logo=github)
 
-[Six worlds](#six-worlds-one-portfolio) · [Things to try](#things-to-try) · [How it works](#how-it-works) · [Run it locally](#run-it-locally) · [Adding a project](#adding-a-project)
+[Six worlds](#six-worlds-one-portfolio) · [Three flat themes](#three-flat-themes) · [Things to try](#things-to-try) · [How it works](#how-it-works) · [Run it locally](#run-it-locally) · [Adding a project](#adding-a-project)
 
 <img src="docs/media/hero-switch.gif" alt="The portfolio's hero dissolving in waves of pixel blocks through all six worlds: the reef, the pond, the shrine forest, deep space, the sky islands and the hot pot, then back to the reef" width="720">
 
@@ -42,6 +42,8 @@ The content is the same everywhere: hero, experience, education, skills, project
 </table>
 
 The first three are 2.5D sprite worlds; the last three are real 3D scenes drawn as pixel art (see [how it works](#the-3d-worlds)).
+
+Three more themes leave the pixels behind: see [the flat themes](#three-flat-themes).
 
 ### 🪸 The reef
 
@@ -199,6 +201,22 @@ A split pot seen from straight above: red mala on one side, milky bone broth on 
 - **A pot that moves.** Some spots simmer and some roll hard; now and then one erupts and throws the food up. A ladle stirs up a whirlpool, an egg drops in and spreads into silky ribbons, and a wire strainer sweeps through and scoops up a basketful.
 - **A sauce bar.** Pull out a board of four dipping bowls (sesame paste, chili oil, garlic and scallion, black vinegar) and swish food in them yourself: the sauce sloshes and ripples round it, and the food comes out coated.
 
+## Three flat themes
+
+Flat graphic design in motion, after the menus of the Persona games. Each has a layout of its own, and its own way of showing the projects.
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="docs/media/golden.png" alt="The golden channel theme"><br><b>The golden channel</b><br><sub>Projects are shows on a dancing TV</sub></td>
+    <td width="33%" align="center"><img src="docs/media/moon.png" alt="The full moon theme"><br><b>The full moon</b><br><sub>Projects shatter and come back as the next</sub></td>
+    <td width="33%" align="center"><img src="docs/media/heist.png" alt="The phantom heist theme"><br><b>The phantom heist</b><br><sub>Projects are calling cards pinned by a dagger</sub></td>
+  </tr>
+</table>
+
+- **Browse the projects** with the search, the tabs, the arrows on screen, ← and →, or a swipe.
+- **In the full moon,** scrolling sinks you into a drowned city. The moon in the header is tonight's real one: press it for the dark hour, which also comes by itself after midnight.
+- **In the phantom heist,** the eye in the header dims everything but what you can press, and moving over the poster tears a star out of it.
+
 ## Things to try
 
 <table>
@@ -300,13 +318,16 @@ Pushes to the `update` branch also deploy automatically through GitHub Actions.
 ## Project structure
 
 ```
-├── index.tsx              picks the page: reef, pond, shrine forest, deep space, sky islands, hot pot or aquarium
+├── index.tsx              picks the page: reef, pond, shrine forest, deep space, sky islands, hot pot, a flat theme or aquarium
 ├── pages/PixelApp.tsx           the reef page
 ├── pages/PondApp.tsx            the pond page
 ├── pages/ShrineApp.tsx          the shrine-forest page
 ├── pages/SpaceApp.tsx           the deep-space page
 ├── pages/SkyApp.tsx             the sky-islands page
 ├── pages/HotpotApp.tsx          the hot-pot page
+├── pages/GoldenApp.tsx          the golden channel
+├── pages/MoonApp.tsx            the full moon
+├── pages/HeistApp.tsx           the phantom heist
 ├── pages/App.tsx                the aquarium page
 ├── components/            page content, buttons, panels, and the canvas hosts
 ├── contexts/              theme and performance settings
@@ -327,13 +348,14 @@ Pushes to the `update` branch also deploy automatically through GitHub Actions.
 ├── styles/space-theme.css        deep space's colours and lettering over it
 ├── styles/sky-theme.css          the sky's colours and lettering over it
 ├── styles/hotpot-theme.css       the hot pot's colours and lettering over it
+├── styles/golden-theme.css, moon-theme.css, heist-theme.css   the flat themes, each a look of its own
 └── public/images/         project thumbnails (960 px .webp)
 ```
 
 ## Adding a project
 
 1. Put the thumbnail in `image-originals/` and a 960 px-wide `.webp` copy in `public/images/`. `scripts/optimize-images.mjs` converts PNG and JPG files in `public/images` to `.webp`.
-2. Add an entry to the `projects` list in `data/portfolio.ts` with a `title`, `description`, `image`, `tags`, `codeUrl` and an optional `linkLabel` (defaults to "View Code").
+2. Add an entry to the `projects` list in `data/portfolio.ts` with a `title`, `description`, `image`, `tags`, `codeUrl`, a `genre` (`game`, `art` or `app`: its tab in the flat themes) and an optional `linkLabel` (defaults to "View Code").
 
 ## Archived theme: the aquarium
 
@@ -343,8 +365,9 @@ The original page, from before the pixel worlds: smooth, full-colour fish that s
 
 ## Credits
 
-- Pixel fonts: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and [VT323](https://fonts.google.com/specimen/VT323) (SIL Open Font License); [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [Jersey 15](https://fonts.google.com/specimen/Jersey+15) on the pond and [DotGothic16](https://fonts.google.com/specimen/DotGothic16) in the shrine forest, [Titan One](https://fonts.google.com/specimen/Titan+One) in deep space, [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) in the sky and [Bungee](https://fonts.google.com/specimen/Bungee) and [Bungee Inline](https://fonts.google.com/specimen/Bungee+Inline) in the hot pot (all SIL Open Font License); body text in [Poppins](https://fonts.google.com/specimen/Poppins).
+- Pixel fonts: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) and [VT323](https://fonts.google.com/specimen/VT323) (SIL Open Font License); [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [Jersey 15](https://fonts.google.com/specimen/Jersey+15) on the pond and [DotGothic16](https://fonts.google.com/specimen/DotGothic16) in the shrine forest, [Titan One](https://fonts.google.com/specimen/Titan+One) in deep space, [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) in the sky and [Bungee](https://fonts.google.com/specimen/Bungee) and [Bungee Inline](https://fonts.google.com/specimen/Bungee+Inline) in the hot pot; [Abril Fatface](https://fonts.google.com/specimen/Abril+Fatface), [Philosopher](https://fonts.google.com/specimen/Philosopher) and [Overlock](https://fonts.google.com/specimen/Overlock) in the golden channel, [Inter Tight](https://fonts.google.com/specimen/Inter+Tight), [Michroma](https://fonts.google.com/specimen/Michroma) and [Rosario](https://fonts.google.com/specimen/Rosario) in the full moon, and [Anton](https://fonts.google.com/specimen/Anton) and [Alfa Slab One](https://fonts.google.com/specimen/Alfa+Slab+One) in the phantom heist (all SIL Open Font License); body text in [Poppins](https://fonts.google.com/specimen/Poppins).
 - All creatures, plants and scenery are original pixel art. The 3D worlds' rendering is after [cobanov/pixelart-gaussiansplat](https://github.com/cobanov/pixelart-gaussiansplat).
+- The flat themes are fan tributes to the look of ATLUS's Persona 3, 4 and 5, with original artwork throughout and nothing taken from the games.
 
 <div align="center">
 <br>

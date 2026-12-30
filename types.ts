@@ -6,7 +6,7 @@ export interface Project {
   codeUrl: string;
   linkLabel?: string;
   featured?: boolean;
-  /** What sort of thing it is, for the golden channel's tabs; without one it's only listed under All. */
+  /** What sort of thing it is, for the tabs in the flat pages' guides; without one it's only listed under All. */
   genre?: 'game' | 'art' | 'app';
 }
 
