@@ -62,8 +62,9 @@ export const useProjectBrowser = (stage: React.RefObject<HTMLElement | null>) =>
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      const at = document.activeElement, box = stage.current?.getBoundingClientRect();
-      if (at instanceof HTMLInputElement || (at && at !== document.body && !at.closest('#projects'))) return;
+      const box = stage.current?.getBoundingClientRect();
+      // Wherever the focus is (the menu link that led here keeps it), unless it's somewhere arrows already mean something.
+      if (document.activeElement?.matches('input, textarea, select, [contenteditable]')) return;
       if (!box || box.top + box.height / 2 < 0 || box.top + box.height / 2 > window.innerHeight) return;
       if (document.documentElement.classList.contains('ui-hidden')) return;
       e.preventDefault();
