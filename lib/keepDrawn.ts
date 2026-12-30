@@ -4,18 +4,14 @@
  * which can hold a frame up for a tenth of a second; a finished picture just
  * gets moved about.
  */
-const sharpness = () => Math.min(2, window.devicePixelRatio || 1);
+export const sharpness = () => Math.min(2, window.devicePixelRatio || 1);
 
-/**
- * Sizes a canvas to `w` x `h` CSS pixels, and hands back its context in those
- * units. `soft` has the processor draw it rather than the graphics card, which
- * for a line of small, much-turned letters is several times quicker.
- */
-export const sizeCanvas = (canvas: HTMLCanvasElement, w: number, h: number, soft = false) => {
+/** Sizes a canvas to `w` x `h` CSS pixels, and hands back its context in those units. */
+export const sizeCanvas = (canvas: HTMLCanvasElement, w: number, h: number) => {
   const k = sharpness();
   canvas.width = Math.max(1, Math.ceil(w * k));
   canvas.height = Math.max(1, Math.ceil(h * k));
-  const ctx = canvas.getContext('2d', { willReadFrequently: soft });
+  const ctx = canvas.getContext('2d');
   ctx?.setTransform(k, 0, 0, k, 0, 0);
   return ctx;
 };

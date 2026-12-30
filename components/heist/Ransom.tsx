@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { keepDrawn } from '../../lib/keepDrawn';
-import { BLEED, Tone, cutUp, drawRansom, wordWidth } from '../../lib/heist/letters';
+import { letter } from '../../lib/heist/lettering';
+import { BLEED, Tone, cutUp, measureRansom, wordWidth } from '../../lib/heist/letters';
 
 interface Props {
   text: string;
@@ -24,7 +25,7 @@ const Ransom: React.FC<Props> = ({ text, tone = 'light', rim = false, seed = 1, 
   const words = useMemo(() => cutUp(text, seed, tidy), [text, seed, tidy]);
   useLayoutEffect(() => {
     const el = box.current, canvas = art.current;
-    if (el && canvas) return keepDrawn(el, () => drawRansom(canvas, el, words, tone, rim));
+    if (el && canvas) return keepDrawn(el, () => letter(canvas, measureRansom(el, words, tone, rim)));
   }, [words, tone, rim]);
   return (
     <span ref={box} className={`h-ransom ${className}`}>

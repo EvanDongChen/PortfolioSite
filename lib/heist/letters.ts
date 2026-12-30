@@ -2,9 +2,11 @@
  * Ransom-note lettering: every letter cut from somewhere else, in one of three
  * faces, a little out of size and out of true, now and then with its scrap of
  * paper still round it. `cutUp` decides how a line is cut (the same way every
- * time) and `drawRansom` draws it into a canvas, once (see lib/keepDrawn).
+ * time), `measureRansom` sees where the page has left room for it, and
+ * `drawRansom` draws it, in a worker (see lettering.ts), so nothing in here but
+ * the measuring can touch the page.
  */
-import { sizeCanvas } from '../keepDrawn';
+import { sharpness } from '../keepDrawn';
 
 export type Face = 'slab' | 'tall' | 'black';
 /**
@@ -94,7 +96,7 @@ const INKS = { light: ['#ffffff', '#0a0a0b'], dark: ['#0a0a0b', '#ffffff'], gold
 const RED = '#e60012';
 
 /** A five-pointed star round the origin, as fat as the ones all over the page. */
-export const star = (ctx: CanvasRenderingContext2D, r: number, turn = 0) => {
+const star = (ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, r: number, turn = 0) => {
   ctx.beginPath();
   for (let i = 0; i < 10; i++) {
     const a = turn - Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r * 0.48 : r;
@@ -103,18 +105,41 @@ export const star = (ctx: CanvasRenderingContext2D, r: number, turn = 0) => {
   ctx.closePath();
 };
 
-/** Draws `words` over `el`, where the page has left a space for each. With a `rim` it's cut out in the ink's colour as well. */
-export const drawRansom = (canvas: HTMLCanvasElement, el: HTMLElement, words: Cut[][], tone: Tone, rim: boolean) => {
+/** A line to be drawn, and where: all in CSS pixels, drawn `sharp` times as big. */
+export interface Note {
+  words: Cut[][];
+  /** Where each word starts, and the middle of its line. */
+  boxes: { x: number; y: number }[];
+  em: number;
+  w: number;
+  h: number;
+  sharp: number;
+  tone: Tone;
+  /** Whether it's cut out in the ink's colour as well. */
+  rim: boolean;
+}
+
+/** `words` as they'll go over `el`, where the page has left a space for each. */
+export const measureRansom = (el: HTMLElement, words: Cut[][], tone: Tone, rim: boolean): Note => {
   const em = parseFloat(getComputedStyle(el).fontSize), pad = BLEED * em;
   const boxes = [...el.querySelectorAll<HTMLElement>('[data-word]')].map(w => ({ x: w.offsetLeft, y: w.offsetTop + w.offsetHeight / 2 }));
-  const ctx = sizeCanvas(canvas, el.offsetWidth + pad * 2, el.offsetHeight + pad * 2, true);
+  return { words, boxes, em, w: el.offsetWidth + pad * 2, h: el.offsetHeight + pad * 2, sharp: sharpness(), tone, rim };
+};
+
+export const drawRansom = (canvas: HTMLCanvasElement | OffscreenCanvas, { words, boxes, em, w, h, sharp, tone, rim }: Note) => {
+  canvas.width = Math.max(1, Math.ceil(w * sharp));
+  canvas.height = Math.max(1, Math.ceil(h * sharp));
+  // The processor's several times quicker at this than the graphics card: small letters, each at an angle of its own.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
   if (!ctx) return;
+  ctx.setTransform(sharp, 0, 0, sharp, 0, 0);
+  const pad = BLEED * em;
   const [ink, edge] = INKS[tone];
   ctx.lineJoin = 'miter';
   ctx.miterLimit = 2.4;
 
-  const letters = words.flatMap((word, w) => {
-    let along = pad + boxes[w].x;
+  const letters = words.flatMap((word, i) => {
+    let along = pad + boxes[i].x;
     return word.map(cut => {
       const { font, cap } = FACES[cut.face], h = cut.tall * em, size = h / cap / 100, room = widthOf(cut) * em;
       along += room;
@@ -125,7 +150,7 @@ export const drawRansom = (canvas: HTMLCanvasElement, el: HTMLElement, words: Cu
       const x = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
       const hw = wide / 2 + 0.1 * em, hh = h / 2 + 0.09 * em, k = 0.05 * em, s = Math.sign(cut.turn) || 1;
       const scrap = [[-hw - k * s, -hh + k], [hw + k, -hh - k * s], [hw - k * s, hh + k], [-hw + k, hh - k * s]];
-      return { cut, font, size, x, y, h, wide, scrap, cx: along - room / 2, cy: pad + boxes[w].y + cut.drop * em };
+      return { cut, font, size, x, y, h, wide, scrap, cx: along - room / 2, cy: pad + boxes[i].y + cut.drop * em };
     });
   });
   type Letter = (typeof letters)[number];
