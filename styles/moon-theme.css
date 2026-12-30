@@ -434,7 +434,7 @@ html.moon-theme .hud-panel button:disabled { opacity: 0.45; background: none; }
   .m-wrap { width: calc(100% - 96px); }
   .m-nav { padding-right: 46px; font-size: 1rem; }
   .m-nav a:not(.m-mark) { display: none; }
-  .m-clock { padding: 7px 66px 10px 46px; }
+  .m-clock { grid-template: auto auto / auto auto; padding: 7px 66px 10px 46px; }
   .m-clock::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 28px 100%); }
   .m-date { font-size: 1.35rem; }
   .m-time { font-size: 0.78rem; margin-top: 3px; }
@@ -507,6 +507,9 @@ html.moon-theme .hud-panel button:disabled { opacity: 0.45; background: none; }
 }
 @media (max-width: 599px) {
   .m-wrap { width: calc(100% - 40px); }
+  .m-nav { padding: 0 32px 0 8px; }
+  .m-clock { column-gap: 10px; padding: 7px 60px 10px 36px; }
+  .m-burger { right: 4px; }
   html.moon-theme .hud-btn, html.moon-theme .theme-switch { right: 7px; }
   html.moon-theme .hud-btn { width: 42px; height: 42px; padding: 0; display: grid; place-items: center; }
   html.moon-theme .hud-btn svg { width: 20px; height: 20px; }
@@ -529,4 +532,11 @@ html.moon-theme .hud-panel button:disabled { opacity: 0.45; background: none; }
   .m-genres { font-size: 0.9rem; }
   .m-genres button { padding-inline: 0.72em 0.8em; }
   .m-grade { right: -26%; }
+}
+@media (max-width: 359px) {
+  .m-nav { padding-right: 28px; }
+  .m-clock { column-gap: 7px; padding: 7px 52px 10px 30px; }
+  .m-date { font-size: 1.2rem; }
+  .m-phase { width: 32px; height: 32px; }
+  .m-burger { right: 0; }
 }
