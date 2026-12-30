@@ -1,10 +1,12 @@
 import type { Page } from '../contexts/ThemeContext';
+import { IrisView, makeIris } from './golden/iris';
 
 /**
  * The move between pages: a wave of pixel blocks ripples out from wherever the
  * reader clicked, covering the old page block by block, then carries on from the
  * same spot and uncovers the new one. It lives outside React so that it survives
- * the old page being replaced underneath it.
+ * the old page being replaced underneath it. The golden channel isn't a pixel
+ * world, so the way into it is an iris of its own (lib/golden/iris.ts).
  */
 
 const BLOCK = 16;
@@ -29,6 +31,7 @@ const COLOURS: Record<Page, { ink: string; edge: string; glint: string }> = {
   space: { ink: '#04030a', edge: '#301c5a', glint: '#ec84a0' },
   sky: { ink: '#14284e', edge: '#3c78c4', glint: '#f8d052' },
   hotpot: { ink: '#1e0406', edge: '#801a0e', glint: '#ffa040' },
+  golden: { ink: '#0c0a78', edge: '#ffc400', glint: '#ffffff' },
   aquarium: { ink: '#000428', edge: '#0d3a6e', glint: '#7fdcff' },
 };
 
@@ -44,6 +47,10 @@ const within = (work: Promise<unknown>, ms: number) => Promise.race([work.catch(
 // The new page says when its world is ready to be looked at.
 let onReady: (() => void) | null = null;
 export const markPageReady = () => { onReady?.(); };
+// And may ask to be told when the cover starts to come off (straight away, if there isn't one).
+let covering = false;
+let onOpen: (() => void) | null = null;
+export const whenUncovered = (tell: () => void) => { if (covering) onOpen = tell; else tell(); };
 
 let running = false;
 let queued: (() => void) | null = null;
@@ -63,7 +70,7 @@ export interface PageMove {
 export const movePage = (move: PageMove) => {
   if (running) { queued = () => movePage(move); return; }
   running = true;
-  run(move).finally(() => {
+  (move.to === 'golden' ? runIris : run)(move).finally(() => {
     running = false;
     const next = queued;
     queued = null;
@@ -79,6 +86,78 @@ export const movePage = (move: PageMove) => {
 export const coverFirstLoad = (page: Page) => {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   movePage({ to: page, prepare: () => Promise.resolve(), swap: () => {}, covered: true });
+};
+
+const IRIS_CLOSE_MS = 860;
+const IRIS_OPEN_MS = 900;
+/** The new page's first frames are its heaviest: it's shown once they run this smoothly, or after this long. */
+const SETTLED_GAP_MS = 24;
+const SETTLED_FRAMES = 4;
+const MAX_SETTLE_MS = 900;
+
+/** The move into the golden channel: stars rush out of the switch, then one opens onto the page. */
+const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => {
+  const prepared = within(prepare(), MAX_PREPARE_MS);
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) { await prepared; swap(); return; }
+  const w = window.innerWidth, h = window.innerHeight;
+  const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:300;pointer-events:none';
+  document.body.appendChild(canvas);
+  ctx.scale(scale, scale);
+
+  const middle: IrisView = { w, h, x: w / 2, y: h / 2 };
+  const from: IrisView = { ...middle, ...origin };
+  const iris = makeIris(ctx, scale, covered ? middle : from, middle);
+  const t0 = performance.now();
+  const time = () => (performance.now() - t0) / 1000;
+  const sweep = async (ms: number, draw: (p: number) => void) => {
+    let elapsed = 0;
+    let last = performance.now();
+    while (elapsed < ms) {
+      await nextFrame();
+      const now = performance.now();
+      elapsed += document.hidden ? ms : Math.min(now - last, MAX_STEP_MS);
+      last = now;
+      draw(Math.min(1, elapsed / ms));
+    }
+  };
+
+  let isReady = false;
+  onReady = () => { isReady = true; };
+  covering = true;
+  try {
+    if (covered) iris.close(1, 0);
+    else await sweep(IRIS_CLOSE_MS, p => iris.close(p, time()));
+    await prepared;
+    swap();
+    const waiting = performance.now();
+    while (!isReady && !document.hidden && performance.now() - waiting < MAX_READY_MS) {
+      await nextFrame();
+      iris.close(1, time());
+    }
+    const settling = performance.now();
+    for (let calm = 0, last = settling; calm < SETTLED_FRAMES && !document.hidden && last - settling < MAX_SETTLE_MS;) {
+      await nextFrame();
+      const now = performance.now();
+      calm = now - last < SETTLED_GAP_MS ? calm + 1 : 0;
+      last = now;
+      iris.close(1, time());
+    }
+    covering = false;
+    onOpen?.();
+    onOpen = null;
+    await sweep(IRIS_OPEN_MS, p => iris.open(p, time()));
+  } finally {
+    covering = false;
+    onOpen = null;
+    onReady = null;
+    canvas.remove();
+  }
 };
 
 const run = async ({ to, origin, prepare, swap, covered = false }: PageMove) => {

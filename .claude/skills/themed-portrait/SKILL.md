@@ -92,8 +92,8 @@ close: a mask that is too loose stains the shirt's shadow beside the knot.
 
 `npx tsc --noEmit`, then on `npm run dev` screenshot the photo per page with
 `.claude/skills/pixel-sim/scripts/shot.mjs --page <world> --zoom 924,310,280,280,1.5`
-(the frame sits at about x 936, y 322 at 1440×900). The site now opens on a
-random world, so make sure the shot really switched; look at the result. To
+(the frame sits at about x 936, y 322 at 1440×900). The site opens on
+deep space, so make sure the shot really switched; look at the result. To
 check the parallax, pass `--eval` with a promise that dispatches a
 `pointermove` and reads the canvas's and img's `style.transform`. Also look at
 phone width.

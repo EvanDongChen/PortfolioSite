@@ -29,6 +29,7 @@ WORLDS = {
     'space':  dict(tie=('#241446', '#ff7a21'), tint='#a08ce8', amt=0.25, rim='#ff60e0', side=-1, cool=0.8),
     'sky':    dict(tie=('#1e3a6e', '#e0a42c'), tint='#d0def6', amt=0.18, rim='#fff6d8', side=1, cool=1.0),
     'hotpot': dict(tie=('#2a0604', '#ffcc6a'), tint='#ffa070', amt=0.20, rim='#ffcc6a', side=-1, cool=0.0),
+    'golden': dict(tie=('#141210', '#ffe01e'), tint='#fff2c0', amt=0.10, rim='#ffffff', side=1, cool=0.9),
 }
 
 # Framing, in the source photo's pixels: the x to centre on (between the face

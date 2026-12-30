@@ -5,6 +5,7 @@ const BASE_URL = import.meta.env.BASE_URL;
 export const projects: Project[] = [
   {
     title: 'Gogh with the Flow',
+    genre: 'art',
     description: "An endless Starry Night, procedurally painted stroke by stroke. Wander an infinite night through regions borrowed from Van Gogh's paintings, with a live-generated soundtrack and postcards you can send.",
     image: `${BASE_URL}images/gogh_with_the_flow.webp`,
     tags: ['TypeScript', 'Vite', 'Canvas 2D', 'Web Audio', 'Procedural Generation', 'Generative Art'],
@@ -14,6 +15,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Blade & Brush',
+    genre: 'game',
     description: 'Browser puzzle game set inside a procedurally generated Chinese ink landscape. Slash, burn, pour and push a falling-sand world until the painting matches the poem.',
     image: `${BASE_URL}images/blade_and_brush.webp`,
     tags: ['TypeScript', 'Vite', 'Canvas 2D', 'Procedural Generation', 'Game Development', 'Puzzle'],
@@ -23,6 +25,7 @@ export const projects: Project[] = [
   },
   {
     title: 'The Wishing Terminal',
+    genre: 'game',
     description: 'Adventure horror game built in Roblox for the SFU Summer Summit 2026 game jam.',
     image: `${BASE_URL}images/the_wishing_terminal.webp`,
     tags: ['Roblox', 'Lua', 'Adventure', 'Horror', 'Game Development', 'Hackathon'],
@@ -31,6 +34,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Rotten to the Core',
+    genre: 'art',
     description: 'A spectator sim in the style of Among Us: eight fruits do chores in a lab while one of them, the Rotten, slices the others when nobody is looking. Fruits remember only what they saw, memories fade and bend, and meetings fall apart. Heuristic, Bayesian and LLM brains, benchmarked over thousands of seeded games.',
     image: `${BASE_URL}images/rotten_to_the_core.webp`,
     tags: ['React', 'TypeScript', 'three.js', 'React Three Fiber', 'Simulation', 'Bayesian Inference', 'Gemini', 'AI Agents'],
@@ -39,6 +43,7 @@ export const projects: Project[] = [
   },
   {
     title: 'One Bad Apple',
+    genre: 'art',
     description: 'A village of little fruits with legs plays Werewolf in 3D while you watch. Each fruit has its own personality, memories and running suspicions, gossips in private, lies (sometimes badly) and votes. Runs on Gemini AI or on built-in personality rules.',
     image: `${BASE_URL}images/one_bad_apple.webp`,
     tags: ['React', 'TypeScript', 'three.js', 'React Three Fiber', 'Rapier', 'Gemini', 'AI Agents'],
@@ -47,6 +52,7 @@ export const projects: Project[] = [
   },
   {
     title: 'HangyoPlop',
+    genre: 'app',
     description: 'A pixel-art Hangyodon desktop pet for Windows. He watches your cursor, types along with you, naps when you are away, reminds you to stretch and drink water, and thinks along while your coding agent works. Fully offline.',
     image: `${BASE_URL}images/hangyoplop.webp`,
     tags: ['Electron', 'JavaScript', 'Pixel Art', 'Desktop App', 'Windows'],
@@ -54,6 +60,7 @@ export const projects: Project[] = [
   },
   {
     title: 'PokeMatch',
+    genre: 'app',
     description: 'Upload or snap a photo and find out which of the 1025 Pokémon matches your facial structure. MediaPipe face landmarks are measured into traits and matched against each Pokémon, all in the browser.',
     image: `${BASE_URL}images/pokematch.webp`,
     tags: ['TypeScript', 'Vite', 'MediaPipe', 'Computer Vision', 'Web App'],
@@ -62,6 +69,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Show Me the Monet',
+    genre: 'art',
     description: 'An endlessly varied, procedurally painted Bridge over a Pond of Water Lilies, after Monet. Step into the canvas, row a boat through an endless water garden, and plant lilies in a live pond.',
     image: `${BASE_URL}images/show_me_the_monet.webp`,
     tags: ['TypeScript', 'Vite', 'Canvas 2D', 'Web Audio', 'Procedural Generation', 'Generative Art'],
@@ -70,6 +78,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Cramsino',
+    genre: 'app',
     description: 'AI-powered study app that uses computer vision to detect focus and rewards studying with gacha-style card pulls. Won Best UI at JourneyHacks 2026.',
     image: `${BASE_URL}images/cramsino.webp`,
     tags: ['Next.js', 'FastAPI', 'OpenCV', 'PostgreSQL', 'Hackathon'],
@@ -77,6 +86,7 @@ export const projects: Project[] = [
   },
   {
     title: 'WitchDog',
+    genre: 'game',
     description: 'Real-time multiplayer trivia game built in Unity with Socket.IO networking and custom multi-phase gameplay.',
     image: `${BASE_URL}images/witch_dog.webp`,
     tags: ['Unity', 'C#', 'Multiplayer', 'Hackathon'],
@@ -84,6 +94,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Money Mango',
+    genre: 'app',
     description: 'Personal finance Android app prototype built with Android Studio and Kotlin. Features OCR receipt parsing, manual entry, tags, spending goals, reminders, and analytics.',
     image: `${BASE_URL}images/money_mango.webp`,
     tags: ['Android', 'Kotlin', 'ML Kit', 'OCR', 'Mobile', 'Finance', 'Notifications', 'Analytics'],
@@ -91,6 +102,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Chord Breakers',
+    genre: 'game',
     description: '2D action game built in Unity with modular architecture, elemental combat, and AI using finite state machines.',
     image: `${BASE_URL}images/chord_breakers.webp`,
     tags: ['Unity', 'C#', 'Game Development', 'Hackathon'],
@@ -98,6 +110,7 @@ export const projects: Project[] = [
   },
   {
     title: 'SAM for Medical Segmentation',
+    genre: 'app',
     description: 'Research project exploring Segment Anything Models for MRI brain tumor segmentation. Implemented fine-tuning and automated bounding box prompts.',
     image: `${BASE_URL}images/sam.webp`,
     tags: ['Python', 'AI', 'Research', 'Medical Imaging'],
@@ -105,6 +118,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Library Database Application',
+    genre: 'app',
     description: 'Full-stack library platform with Flask and SQL. Automated 50% of manual tasks with complex database schema.',
     image: `${BASE_URL}images/library_database.webp`,
     tags: ['Flask', 'SQL', 'JavaScript', 'HTML/CSS'],
@@ -112,6 +126,7 @@ export const projects: Project[] = [
   },
   {
     title: 'WanderWise',
+    genre: 'app',
     description: 'AI-powered trip planner using React and Google APIs. Generates full-day plans in 5 seconds with real-time recommendations.',
     image: `${BASE_URL}images/wander_wise.webp`,
     tags: ['React', 'AWS Amplify', 'Google APIs', 'AI'],
@@ -119,6 +134,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Krill Krushers',
+    genre: 'game',
     description: 'Unity 2D combat game inspired by vampire survivors. Created 50+ assets and won Best Entertainment Hack.',
     image: `${BASE_URL}images/krill_krushers.webp`,
     tags: ['Unity', 'C#', 'Game Development', 'Team Leadership'],
@@ -126,6 +142,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Lizard Wizard',
+    genre: 'game',
     description: '2D combat game where you combo elemental spells to defeat enemies. Built in Unity using C#.',
     image: `${BASE_URL}images/lizard_wizard.webp`,
     tags: ['Unity', 'C#', 'Game Development', '2D', 'Combat', 'Elemental'],
@@ -133,6 +150,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Bird Game',
+    genre: 'game',
     description: 'Unity 2D roguelike with custom level generation. Designed 30+ original assets and core gameplay mechanics.',
     image: `${BASE_URL}images/bird_game.webp`,
     tags: ['Unity', 'C#', 'Game Design', 'Aseprite'],
@@ -140,6 +158,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Raccoon Game',
+    genre: 'game',
     description: '2.5D platformer game developed for Mountain Madness 2024. Won Most Mountainous award.',
     image: `${BASE_URL}images/racoon_game.webp`,
     tags: ['Unity', 'Game Development', 'Hackathon', 'Incomplete'],
@@ -147,6 +166,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Dream On, Sing On',
+    genre: 'app',
     description: 'Web app for vocal/instrumental track separation with karaoke features. Displays synchronized lyrics for songs.',
     image: `${BASE_URL}images/dream_on_sing_on.webp`,
     tags: ['React', 'Python', 'Spleeter', 'Audio Processing', 'Hackathon', 'Incomplete'],
@@ -154,6 +174,7 @@ export const projects: Project[] = [
   },
   {
     title: 'Pastry Panic',
+    genre: 'game',
     description: 'Stack-based cake game with leaderboard. Built with Unity and integrated into a React website with SQL database.',
     image: `${BASE_URL}images/pastry_panic.webp`,
     tags: ['Unity', 'C#', 'React', 'SQL', 'JavaScript', 'Hackathon', 'Incomplete'],

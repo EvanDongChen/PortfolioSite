@@ -17,6 +17,8 @@ const ICONS: Record<SwitchPage, string[]> = {
   sky: ['......XX....', '.....XXXX...', '......XX....', '......X.....', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '..XXXXXXXX..', '...XXOXXX...', '....XXXX....', '.....XX.....'],
   // A pot with steam rising off it.
   hotpot: ['..X...X...X.', '.X...X...X..', '..X...X...X.', '............', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '..XXXXXXXX..'],
+  // An old television, aerials up.
+  golden: ['...X....X...', '....X..X....', '.....XX.....', 'XXXXXXXXXXXX', 'XOOOOOOOXXXX', 'XOOOOOOOXOXX', 'XOOOOOOOXXXX', 'XOOOOOOOXOXX', 'XXXXXXXXXXXX', '..XX....XX..'],
   // A lily pad with a frog's eyes peeping over it.
   pond: ['...XX..XX...', '...XX..XX...', '............', '...XXXX.....', '.XXXXXXXX...', 'XXXXXXXXX..X', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '...XXXXXX...'],
 };
@@ -27,6 +29,7 @@ const PAGES: { page: SwitchPage; label: string }[] = [
   { page: 'space', label: 'Deep space' },
   { page: 'sky', label: 'Sky islands' },
   { page: 'hotpot', label: 'Hotpot' },
+  { page: 'golden', label: 'Golden channel' },
 ];
 
 const Icon: React.FC<{ page: SwitchPage }> = ({ page }) => {
@@ -38,8 +41,8 @@ const Icon: React.FC<{ page: SwitchPage }> = ({ page }) => {
   );
 };
 
-/** Narrow or short screens, where the six stops would stand over the page's text. */
-const COMPACT = '(max-width: 767px), (max-height: 640px)';
+/** Narrow or short screens, where the seven stops would stand over the page's text. */
+const COMPACT = '(max-width: 767px), (max-height: 690px)';
 const useCompact = () => {
   const [compact, setCompact] = useState(() => window.matchMedia?.(COMPACT).matches ?? false);
   useEffect(() => {
