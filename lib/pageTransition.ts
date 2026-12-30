@@ -1,10 +1,12 @@
 import type { Page } from '../contexts/ThemeContext';
+import { IrisView, drawClose, drawOpen } from './golden/iris';
 
 /**
  * The move between pages: a wave of pixel blocks ripples out from wherever the
  * reader clicked, covering the old page block by block, then carries on from the
  * same spot and uncovers the new one. It lives outside React so that it survives
- * the old page being replaced underneath it.
+ * the old page being replaced underneath it. The golden channel isn't a pixel
+ * world, so the way into it is an iris of its own (lib/golden/iris.ts).
  */
 
 const BLOCK = 16;
@@ -29,6 +31,7 @@ const COLOURS: Record<Page, { ink: string; edge: string; glint: string }> = {
   space: { ink: '#04030a', edge: '#301c5a', glint: '#ec84a0' },
   sky: { ink: '#14284e', edge: '#3c78c4', glint: '#f8d052' },
   hotpot: { ink: '#1e0406', edge: '#801a0e', glint: '#ffa040' },
+  golden: { ink: '#0c0a78', edge: '#ffc400', glint: '#ffffff' },
   aquarium: { ink: '#000428', edge: '#0d3a6e', glint: '#7fdcff' },
 };
 
@@ -63,7 +66,7 @@ export interface PageMove {
 export const movePage = (move: PageMove) => {
   if (running) { queued = () => movePage(move); return; }
   running = true;
-  run(move).finally(() => {
+  (move.to === 'golden' ? runIris : run)(move).finally(() => {
     running = false;
     const next = queued;
     queued = null;
@@ -79,6 +82,60 @@ export const movePage = (move: PageMove) => {
 export const coverFirstLoad = (page: Page) => {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   movePage({ to: page, prepare: () => Promise.resolve(), swap: () => {}, covered: true });
+};
+
+const IRIS_CLOSE_MS = 860;
+const IRIS_OPEN_MS = 900;
+
+/** The move into the golden channel: stars rush out of the switch, then one opens onto the page. */
+const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => {
+  const prepared = within(prepare(), MAX_PREPARE_MS);
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) { await prepared; swap(); return; }
+  const w = window.innerWidth, h = window.innerHeight;
+  const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:300;pointer-events:none';
+  document.body.appendChild(canvas);
+  ctx.scale(scale, scale);
+
+  const middle: IrisView = { w, h, x: w / 2, y: h / 2 };
+  const from: IrisView = { ...middle, ...origin };
+  const t0 = performance.now();
+  const time = () => (performance.now() - t0) / 1000;
+  const sweep = async (ms: number, draw: (p: number) => void) => {
+    let elapsed = 0;
+    let last = performance.now();
+    while (elapsed < ms) {
+      await nextFrame();
+      const now = performance.now();
+      elapsed += document.hidden ? ms : Math.min(now - last, MAX_STEP_MS);
+      last = now;
+      draw(Math.min(1, elapsed / ms));
+    }
+  };
+
+  let isReady = false;
+  onReady = () => { isReady = true; };
+  try {
+    if (covered) drawClose(ctx, middle, 1, 0);
+    else await sweep(IRIS_CLOSE_MS, p => drawClose(ctx, from, p, time()));
+    await prepared;
+    swap();
+    const waiting = performance.now();
+    while (!isReady && !document.hidden && performance.now() - waiting < MAX_READY_MS) {
+      await nextFrame();
+      drawClose(ctx, middle, 1, time());
+    }
+    await nextFrame();
+    await sweep(IRIS_OPEN_MS, p => drawOpen(ctx, middle, p, time()));
+  } finally {
+    onReady = null;
+    canvas.remove();
+  }
 };
 
 const run = async ({ to, origin, prepare, swap, covered = false }: PageMove) => {

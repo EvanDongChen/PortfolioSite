@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import PixelApp from './pages/PixelApp';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { PerformanceProvider } from './contexts/PerformanceContext';
-import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot } from './lib/pageLoaders';
+import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden } from './lib/pageLoaders';
 import { initAnalytics } from './lib/analytics';
 import './index.css';
 
@@ -17,9 +17,17 @@ const ShrineApp = lazy(loadShrine);
 const SpaceApp = lazy(loadSpace);
 const SkyApp = lazy(loadSky);
 const HotpotApp = lazy(loadHotpot);
+const GoldenApp = lazy(loadGolden);
 
 const Page: React.FC = () => {
-  const { isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode } = useTheme();
+  const { isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode, isGoldenMode } = useTheme();
+  if (isGoldenMode) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#ffe62a]" />}>
+        <GoldenApp />
+      </Suspense>
+    );
+  }
   if (isHotpotMode) {
     return (
       <Suspense fallback={<div className="min-h-screen bg-[#1e0406]" />}>
