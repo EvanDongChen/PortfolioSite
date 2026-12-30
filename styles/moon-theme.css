@@ -160,15 +160,15 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 
 /* --- headings ------------------------------------------------------------------------------------------- */
 
-.m-title { position: relative; width: max-content; max-width: 100%; margin: 0; padding: 0 0.1em 0.08em 0; font: var(--heavy); font-size: clamp(4rem, 8.2vw, 9.4rem); line-height: 0.78; letter-spacing: -0.052em; text-transform: uppercase; transform: rotate(-4deg); transform-origin: 0 100%; }
+.m-title { position: relative; width: max-content; max-width: 100%; margin: 0; padding: 0 0.1em 0.08em 0; font: var(--heavy); font-size: clamp(4rem, min(8.2vw, 15vh), 9.4rem); line-height: 0.78; letter-spacing: -0.052em; text-transform: uppercase; transform: rotate(-4deg); transform-origin: 0 100%; }
 .m-title::after { content: ''; position: absolute; left: -40vw; right: -34vw; bottom: -0.14em; height: 0.1em; background: var(--red); clip-path: polygon(0 0, 100% 78%, 100% 100%, 0 60%); }
 
 /* --- the projects ---------------------------------------------------------------------------------------- */
 
-.m-arcana { display: grid; grid-template-columns: minmax(330px, 450px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: 'title title' 'guide stage' 'guide info'; column-gap: clamp(40px, 5vw, 96px); padding: 104px 0 72px; min-height: 100vh; min-height: 100svh; }
+.m-arcana { display: grid; grid-template-columns: minmax(330px, 450px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: 'title title' 'guide stage' 'guide info'; column-gap: clamp(40px, 5vw, 96px); padding: clamp(88px, 10.5vh, 104px) 0 60px; min-height: 100vh; min-height: 100svh; }
 .m-arcana .m-title { grid-area: title; z-index: 1; }
 
-.m-guide { grid-area: guide; display: flex; flex-direction: column; gap: 10px; height: clamp(520px, 100vh - 250px, 780px); margin-top: 34px; }
+.m-guide { grid-area: guide; display: flex; flex-direction: column; gap: 10px; height: clamp(480px, 100vh - 282px, 780px); margin-top: 30px; }
 .m-search { display: flex; align-items: center; gap: 0.7em; padding: 0.7em 1.5em 0.7em 1.1em; color: var(--deep); background: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
 .m-search input { flex: 1; min-width: 0; font-size: 0.98rem; color: var(--ink); background: none; border: 0; outline: 0; }
 .m-search input::placeholder { color: #5d6fae; }
@@ -207,7 +207,7 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 .m-diamond b { position: relative; padding-right: 0.12em; }
 .m-guide li button[aria-pressed='true'] .m-diamond::before { background: var(--red); }
 
-.m-stage { grid-area: stage; position: relative; justify-self: center; width: min(100%, 940px, max(560px, (100vh - 440px) * 1.72)); margin: 26px 0 0; padding: 0 6%; perspective: 1500px; touch-action: pan-y; }
+.m-stage { grid-area: stage; position: relative; justify-self: center; width: min(100%, 940px, max(440px, (100vh - 440px) * 1.72)); margin: 18px 0 0; padding: 0 max(6%, 46px); perspective: 1500px; touch-action: pan-y; }
 .m-ring { position: absolute; left: 50%; top: 50%; width: 88%; aspect-ratio: 1; margin: -44% 0 0 -44%; pointer-events: none; }
 .m-ring path { fill: #fff; }
 .m-ring circle { fill: none; stroke: #fff; stroke-width: 0.45; opacity: 0.55; }
@@ -231,9 +231,9 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 .m-step:hover path, .m-step:focus-visible path { fill: var(--red); }
 .m-step:disabled { opacity: 0.25; pointer-events: none; }
 
-.m-info { grid-area: info; position: relative; margin-top: 22px; }
+.m-info { grid-area: info; position: relative; margin-top: 12px; }
 .m-info h3 { position: relative; z-index: 1; width: max-content; max-width: 100%; margin-bottom: -0.3em; font: var(--heavy); font-size: clamp(2.2rem, 3.4vw, 4rem); line-height: 0.9; letter-spacing: -0.05em; text-transform: uppercase; transform: rotate(-2.4deg); transform-origin: 0 100%; }
-.m-info-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 34px; align-items: center; padding: 34px 44px 24px 28px; font-size: 1rem; line-height: 1.6; background: color-mix(in srgb, var(--ink) 88%, transparent); clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
+.m-info-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px 30px; align-items: center; padding: 28px 40px 18px 26px; font-size: 1rem; line-height: 1.55; background: color-mix(in srgb, var(--ink) 88%, transparent); clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
 .m-tags { display: flex; flex-wrap: wrap; gap: 5px 7px; margin-bottom: 14px; }
 .m-tags li { padding: 0.22em 0.95em 0.26em 0.7em; font: var(--label); font-size: 0.9rem; line-height: 1.25; color: var(--ink); background: var(--cyan); clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
 .m-cta { position: relative; display: inline-flex; align-items: center; gap: 0.5em; padding: 0.42em 1.5em 0.48em 0.8em; font: var(--heavy); font-size: 1.7rem; line-height: 1; letter-spacing: -0.05em; color: var(--red); background: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%); transition: color 0.1s, background 0.1s; }
@@ -420,9 +420,10 @@ html.moon-theme .hud-panel button:disabled { opacity: 0.45; background: none; }
 
 @media (max-width: 1239px) {
   .m-wrap { width: min(1540px, 100% - 170px); }
-  .m-info-body { grid-template-columns: 1fr; padding-right: 34px; }
+  .m-arcana { grid-template-columns: minmax(0, 384px) minmax(0, 1fr); }
 }
 @media (max-width: 1099px) {
+  .m-info-body { grid-template-columns: 1fr; padding-right: 34px; }
   /* The jobs one under another, their line running down beside them. */
   .m-jobs { grid-template-columns: 1fr; gap: 44px; }
   .m-jobs::before { left: 32px; top: 0; width: 4px; height: 100%; transform: none; }

@@ -10,7 +10,7 @@ const PHASES = [0.5, 0.4, 0.27, 0.14];
 /** The jobs, hung from one slanting line of the calendar, each under its moon. */
 export const Experience: React.FC = () => (
   <>
-    <i className="m-band" aria-hidden="true" />
+    <i className="ui-scrim m-band" aria-hidden="true" />
     <div className="ui-content m-wrap m-calendar">
       <MoonTitle title="Experience" />
       <ol className="m-jobs">
