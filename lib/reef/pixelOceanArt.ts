@@ -20,11 +20,11 @@ export const makeCanvas = (w: number, h: number): HTMLCanvasElement => {
   return c;
 };
 
-/** Draws a character map; characters missing from `colors` are transparent. */
-export const fromRows = (rows: string[], colors: Record<string, Rgb>) => {
+/** Draws a character map, on a canvas from `blank`; characters missing from `colors` are transparent. */
+export const fromRows = (rows: string[], colors: Record<string, Rgb>, blank = makeCanvas) => {
   // Rows may be ragged; shorter ones are padded with transparency.
   const w = Math.max(...rows.map(r => r.length));
-  const c = makeCanvas(w, rows.length);
+  const c = blank(w, rows.length);
   const ctx = c.getContext('2d')!;
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
     const col = colors[ch];

@@ -248,6 +248,16 @@ const noise = (x: number, y: number) => {
   const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
   return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
 };
+/** A row of the same noise, at every (x * scale, z * scale): the corners are only looked up as each patch of it is entered. */
+const noiseRow = (out: Float64Array, z: number, scale: number) => {
+  const y = z * scale, yi = Math.floor(y), fy = y - yi, sy = fy * fy * (3 - 2 * fy);
+  let a = 0, b = 0, c = 0, d = 0;
+  for (let i = 0, at = NaN; i < out.length; i++) {
+    const x = i * scale, xi = Math.floor(x), fx = x - xi, sx = fx * fx * (3 - 2 * fx);
+    if (xi !== at) { at = xi; a = hash2(xi, yi); b = hash2(xi + 1, yi); c = hash2(xi, yi + 1); d = hash2(xi + 1, yi + 1); }
+    out[i] = a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+  }
+};
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
@@ -386,11 +396,10 @@ export class Shrine {
     this.springs = []; this.perches = []; this.basins = []; this.prints = [];
     this.dens = [];
 
+    const row = { broad: new Float64Array(w), mid: new Float64Array(w), fine: new Float64Array(w) };
     for (let z = 0; z < h; z++) {
-      for (let x = 0; x < w; x++) {
-        const v = noise(x * 0.018, z * 0.018) * 0.6 + noise(x * 0.06, z * 0.06) * 0.3 + noise(x * 0.17, z * 0.17) * 0.1;
-        this.terrain[z * w + x] = clamp(v * 255, 0, 255);
-      }
+      noiseRow(row.broad, z, 0.018); noiseRow(row.mid, z, 0.06); noiseRow(row.fine, z, 0.17);
+      for (let x = 0; x < w; x++) this.terrain[z * w + x] = clamp((row.broad[x] * 0.6 + row.mid[x] * 0.3 + row.fine[x] * 0.1) * 255, 0, 255);
     }
 
     // The approach, winding down the page from one side to the other.

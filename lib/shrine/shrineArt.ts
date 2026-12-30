@@ -5,10 +5,22 @@
 // the moonlight, with warm lantern light and vermilion as the jewels. Edges
 // are shaded in each thing's own colours, never outlined.
 
-import { Rgb, cached, fromRows, makeCanvas } from '../reef/pixelOceanArt';
+import { Rgb, cached, fromRows as drawRows, makeCanvas } from '../reef/pixelOceanArt';
 import { bridgeDeck, bridgeRise } from './shrine';
 
 export { makeCanvas };
+
+/**
+ * A sprite's canvas, kept in main memory rather than on the graphics card: each
+ * sprite that comes near a lantern is read back for its lit edge (see rimSprite),
+ * which costs a millisecond or two apiece from the card.
+ */
+const blank: typeof makeCanvas = (w, h) => {
+  const c = makeCanvas(w, h);
+  c.getContext('2d', { willReadFrequently: true });
+  return c;
+};
+const fromRows = (rows: string[], colours: Record<string, Rgb>) => drawRows(rows, colours, blank);
 
 /** The forest floor, the water and the light. */
 export const SHRINE_FLOOR = {
@@ -309,7 +321,7 @@ export const toppledSprite = (kind: DisguiseKind, frame: number) =>
     const img = disguiseSprite(kind);
     const w = img.width, h = img.height;
     if (frame >= 2) {
-      const c = makeCanvas(h, w);
+      const c = blank(h, w);
       const ctx = c.getContext('2d')!;
       ctx.imageSmoothingEnabled = false;
       ctx.translate(h, 0);
@@ -320,7 +332,7 @@ export const toppledSprite = (kind: DisguiseKind, frame: number) =>
     // Sheared a row at a time, so its pixels stay pixels.
     const lean = frame === 0 ? 0.45 : 0.95;
     const reach = Math.ceil(lean * h);
-    const c = makeCanvas(w + reach * 2, h);
+    const c = blank(w + reach * 2, h);
     const ctx = c.getContext('2d')!;
     for (let y = 0; y < h; y++) ctx.drawImage(img, 0, y, w, 1, reach + Math.round((h - 1 - y) * lean), y, w, 1);
     return c;
@@ -1095,7 +1107,7 @@ const nineTails = (frame: number) => {
   const base = kitsuneSprite(frame & 1 ? 'walk' : 'stand', 2);
   const margin = 34;
   const w = base.width + margin - 6, h = base.height + margin;
-  const c = makeCanvas(w, h);
+  const c = blank(w, h);
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   const hipX = margin + 3, hipY = h - 8;
@@ -1137,7 +1149,7 @@ const V = { lit: [250, 96, 58] as Rgb, red: [224, 58, 40] as Rgb, mid: [176, 40,
 export const toriiSprite = (w: number) =>
   cached(`torii-${w}`, () => {
     const h = Math.round(w * 0.85);
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const postW = Math.max(2, Math.round(w * 0.09));
     const inset = Math.round(w * 0.16);
@@ -1249,7 +1261,7 @@ const rope = (ctx: CanvasRenderingContext2D, x0: number, x1: number, y: number, 
 export const hondenSprite = () =>
   cached('honden', () => {
     const w = 92, h = 72;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const stone: Rgb[] = [[148, 152, 166], [112, 118, 134], [80, 86, 104]];
     // The plinth in two courses, and broad steps up the middle.
@@ -1310,7 +1322,7 @@ export const hondenSprite = () =>
 export const hokoraSprite = (kind: number) =>
   cached(`hokora-${kind}`, () => {
     const w = 24, h = 24;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     box(ctx, 4, h - 4, 16, 4, [124, 130, 146]);
     box(ctx, 4, h - 4, 16, 1, [160, 164, 178]);
@@ -1328,7 +1340,7 @@ export const hokoraSprite = (kind: number) =>
 export const pagodaSprite = () =>
   cached('pagoda', () => {
     const w = 62, h = 128;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const cx = w / 2;
     box(ctx, 10, h - 5, w - 20, 5, [116, 122, 138]);
@@ -1361,7 +1373,7 @@ export const bridgeSprite = (w: number) =>
   cached(`bridge-${w}`, () => {
     const rise = bridgeRise(w);
     const h = rise + 16;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const deck = (x: number) => h - 1 - Math.round(bridgeDeck(w, x + 0.5 - w / 2));
     // Piers from under the deck down into the water.
@@ -1425,7 +1437,7 @@ export const offeringSprite = (kind: OfferingKind) => cached(`offering-${kind}`,
 export const tsuchinokoSprite = (frame: number) =>
   cached(`tsuchinoko-${frame % 8}`, () => {
     const size = 15;
-    const c = makeCanvas(size, size);
+    const c = blank(size, size);
     const ctx = c.getContext('2d')!;
     const cx = size / 2, cy = size / 2;
     const spin = ((frame % 8) / 8) * Math.PI * 2;
@@ -1456,7 +1468,7 @@ export const berryBushSprite = (seed: number, kind: number, berries: number) =>
   cached(`berry-bush-${seed % 4}-${kind}-${berries}`, () => {
     const rnd = seededRandom((seed % 4) * 23 + 5);
     const w = 18, h = 12;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const LEAF: Rgb[] = [[18, 60, 56], [30, 88, 70], [50, 120, 84]];
     for (let y = 1; y < h; y++) {
@@ -1484,7 +1496,7 @@ export const persimmonTreeSprite = (seed: number, r: number) =>
     const rnd = seededRandom(seed * 37 + r);
     const trunkH = Math.round(r * 1.1);
     const w = r * 2 + 8, h = Math.round(r * 1.5) + trunkH + 2;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const cx = w / 2;
     const lean = rnd() < 0.5 ? -1 : 1;
@@ -1524,7 +1536,7 @@ export const wisteriaSprite = (seed: number, len: number) =>
   cached(`wisteria-${seed % 4}-${len}`, () => {
     const rnd = seededRandom((seed % 4) * 41 + len);
     const w = 7;
-    const c = makeCanvas(w, len);
+    const c = blank(w, len);
     const ctx = c.getContext('2d')!;
     const SET: Rgb[] = [[214, 190, 248], [176, 140, 234], [134, 98, 206], [96, 66, 170]];
     for (let y = 0; y < len; y++) {
@@ -1546,7 +1558,7 @@ export const wisteriaSprite = (seed: number, len: number) =>
 export const pergolaSprite = (w: number) =>
   cached(`pergola-${w}`, () => {
     const h = 28;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     for (const x of [1, w - 4]) {
       box(ctx, x, 5, 3, h - 5, [62, 46, 50]);
@@ -1575,7 +1587,7 @@ export const rimSprite = (img: HTMLCanvasElement, side: 1 | -1, ghost: boolean) 
   const slot = (side > 0 ? 1 : 0) + (ghost ? 2 : 0);
   if (set[slot]) return set[slot];
   const w = img.width, h = img.height;
-  const c = makeCanvas(w, h);
+  const c = blank(w, h);
   const ctx = c.getContext('2d')!;
   const data = img.getContext('2d')!.getImageData(0, 0, w, h).data;
   const solid = (x: number, y: number) => x >= 0 && x < w && y >= 0 && y < h && data[(y * w + x) * 4 + 3] > 40;
@@ -1614,7 +1626,7 @@ export const sakuraSprite = () =>
   cached('sakura-old', () => {
     const rnd = seededRandom(77);
     const w = 110, h = 112;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const cx = w / 2;
     const BARK: Rgb[] = [[110, 84, 92], [72, 54, 66], [44, 34, 48]];
@@ -1666,7 +1678,7 @@ export const sakuraSprite = () =>
 export const teahouseSprite = () =>
   cached('teahouse', () => {
     const w = 60, h = 46;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const rnd = seededRandom(31);
     const WOOD_: Rgb[] = [[104, 80, 70], [72, 56, 56], [46, 36, 44]];
@@ -1718,7 +1730,7 @@ export const teahouseSprite = () =>
 export const rockSprite = (seed: number, r: number) =>
   cached(`shrine-rock-${seed}-${r}`, () => {
     const w = r * 2 + 1, h = Math.round(r * 1.5) + 1;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const rnd = seededRandom(seed * 3 + 11);
     const bumps = [rnd(), rnd(), rnd()];
@@ -1804,7 +1816,7 @@ export const cedarSprite = (seed: number, size: number) =>
     const rnd = seededRandom(seed * 29 + size);
     const w = size * 2 + 4;
     const h = Math.round(size * 3.6);
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const cx = w / 2;
     const set = CEDAR_SETS[seed & 1];
@@ -1858,7 +1870,7 @@ export const mapleSprite = (seed: number, r: number, gold = false) =>
     const rnd = seededRandom(seed * 13 + r);
     const trunkH = Math.round(r * 0.9);
     const w = r * 2 + 8, h = Math.round(r * 1.5) + trunkH + 2;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const cx = w / 2;
     const set: Rgb[] = gold ? [[126, 72, 36], [190, 120, 44], [236, 170, 60], [252, 208, 92], [255, 238, 150]] : MAPLE;
@@ -1901,7 +1913,7 @@ export const hydrangeaSprite = (seed: number, kind: number) =>
   cached(`hydrangea-${seed}-${kind}`, () => {
     const rnd = seededRandom(seed * 19 + kind);
     const w = 20, h = 13;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const LEAF: Rgb[] = [[20, 66, 62], [32, 92, 76], [52, 122, 90]];
     for (let y = 1; y < h; y++) {
@@ -1949,7 +1961,7 @@ export const fernSprite = (seed: number) =>
   cached(`shrine-fern-${seed % 4}`, () => {
     const rnd = seededRandom((seed % 4) * 41 + 9);
     const w = 18, h = 10;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     for (let k = 0; k < 7; k++) {
       const a = Math.PI * (0.12 + (k / 6) * 0.76);
@@ -1981,7 +1993,7 @@ export const persimmonSprite = () =>
 export const sacredCedarSprite = (seed: number) =>
   cached(`sacred-cedar-${seed}`, () => {
     const inner = cedarSprite(seed, 50);
-    const c = makeCanvas(inner.width, inner.height);
+    const c = blank(inner.width, inner.height);
     const ctx = c.getContext('2d')!;
     ctx.drawImage(inner, 0, 0);
     const y = inner.height - 28;
@@ -1996,7 +2008,7 @@ export const bambooSprite = (seed: number, len: number) =>
   cached(`bamboo-${seed % 5}-${len}`, () => {
     const rnd = seededRandom((seed % 5) * 37 + len);
     const w = 22, h = len + 6;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const cx = Math.floor(w / 2);
     const tone = seed % 2;
@@ -2028,7 +2040,7 @@ export const susukiSprite = (seed: number) =>
   cached(`susuki-${seed % 3}`, () => {
     const rnd = seededRandom((seed % 3) * 53 + 17);
     const w = 18, h = 24;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     for (let k = 0; k < 5; k++) {
       const x0 = 5 + Math.floor(rnd() * 8);
@@ -2052,7 +2064,7 @@ export const lotusPadSprite = (r: number, tone: number) =>
   cached(`shrine-pad-${r}-${tone}`, () => {
     const set: Rgb[] = tone ? [[24, 90, 86], [52, 136, 104], [100, 180, 126]] : [[20, 84, 76], [42, 124, 88], [84, 168, 104]];
     const w = r * 2 + 1, h = Math.round(r * 1.2) + 2;
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const cx = w / 2, cy = (h - 1) / 2;
     for (let y = 0; y < h; y++) {
@@ -2140,7 +2152,7 @@ export const tuftSprite = () => cached('shrine-tuft', () => fromRows(['a'], { a:
 export const pool = (r: number, colour: Rgb, transparent: boolean) =>
   cached(`shrine-pool-${r}-${colour.join(',')}-${transparent}`, () => {
     const w = r * 2, h = Math.round(r * 1.3);
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const img = ctx.createImageData(w, h);
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -2172,7 +2184,7 @@ export const pool = (r: number, colour: Rgb, transparent: boolean) =>
 export const lightHole = (r: number) =>
   cached(`shrine-hole-${r}`, () => {
     const w = r * 2, h = Math.round(r * 1.4);
-    const c = makeCanvas(w, h);
+    const c = blank(w, h);
     const ctx = c.getContext('2d')!;
     const img = ctx.createImageData(w, h);
     const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -2195,7 +2207,7 @@ export const lightHole = (r: number) =>
 /** A tile of ground mist: long soft banks, dithered thin, wrapping at its edges. */
 export const mistTile = (size: number) =>
   cached(`shrine-mist-${size}`, () => {
-    const c = makeCanvas(size, size);
+    const c = blank(size, size);
     const ctx = c.getContext('2d')!;
     const img = ctx.createImageData(size, size);
     const k = (Math.PI * 2) / size;
@@ -2218,7 +2230,7 @@ export const mistTile = (size: number) =>
 /** A tile of soft moonlight falling through the boughs: blobs in a few flat levels, dithered at their edges. */
 export const dappleTile = (size: number, colour: Rgb) =>
   cached(`shrine-dapple-${size}-${colour.join(',')}`, () => {
-    const c = makeCanvas(size, size);
+    const c = blank(size, size);
     const ctx = c.getContext('2d')!;
     const img = ctx.createImageData(size, size);
     const k = (Math.PI * 2) / size;
