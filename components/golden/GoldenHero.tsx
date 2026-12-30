@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { usePerformance } from '../../contexts/PerformanceContext';
+import { NAV, goTo } from '../../lib/sections';
 import { GitHubIcon, LinkedInIcon, MailIcon } from '../Icons';
 import SceneCanvas from './SceneCanvas';
-import { NAV, goTo } from './nav';
 
 const PERSON = `${import.meta.env.BASE_URL}images/portraits/person-golden.webp`;
 /** The afterimages behind the portrait, nearest first. */

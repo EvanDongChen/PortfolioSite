@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
-import { BLEED, Face, drawInk, keepDrawn } from './ink';
+import { keepDrawn } from '../../lib/keepDrawn';
+import { BLEED, Face, drawInk } from './ink';
 
 interface InkProps {
   text: string;
