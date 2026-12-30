@@ -186,7 +186,7 @@ export const education: Education = {
   degree: 'Bachelor of Science, Computing Science',
   program: 'Zhejiang Dual Degree',
   university: 'Simon Fraser University, Burnaby, BC',
-  period: 'Sep 2023 - Expected Jun 2027',
+  period: 'Sep 2023 - Expected May 2028',
   gpa: '3.62 GPA'
 };
 
