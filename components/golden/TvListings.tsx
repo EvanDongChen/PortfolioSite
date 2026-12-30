@@ -142,7 +142,7 @@ const TvListings: React.FC<Props> = ({ searchTerm, setSearchTerm, filteredProjec
         className="ui-content g-wrap g-listings"
         style={{ '--accent': LOOKS[look].accent, '--second': LOOKS[look].second } as React.CSSProperties}
       >
-        <SceneTitle title="Projects" tape="TV Listings" />
+        <SceneTitle title="Projects" />
 
         {!narrow && guide(pick)}
 

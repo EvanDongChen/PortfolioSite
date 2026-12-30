@@ -16,7 +16,7 @@ const Experience: React.FC = () => (
   <>
     <SceneCanvas look="black" edge="up" seed={5} />
     <div className="ui-content g-wrap">
-      <SceneTitle title="Experience" tape="The story so far" />
+      <SceneTitle title="Experience" />
       <ol className="g-jobs">
         {experiences.map((job, i) => {
           const [from, to] = job.period.split(' - ');
@@ -44,7 +44,7 @@ const Education: React.FC = () => {
     <>
       <SceneCanvas look="red" edge="down" seed={8} anchor={disc} anchorShare={0.5} rings />
       <div className="ui-content g-wrap">
-        <SceneTitle title="Education" tape="After school" />
+        <SceneTitle title="Education" />
         <div className="g-school">
           <div ref={disc} className="g-grade"><Ink text={grade} face="title" /><span>{unit}</span></div>
           <div className="g-school-card">
@@ -72,7 +72,7 @@ const Skills: React.FC = () => (
   <>
     <SceneCanvas look="blue" edge="up" seed={11} />
     <div className="ui-content g-wrap">
-      <SceneTitle title="Skills" tape="Technical skills" />
+      <SceneTitle title="Skills" />
       <div className="g-boards">
         <Board title="Languages" items={skills.languages} side="left" />
         <Board title="Frameworks & Tools" items={skills.frameworksAndTools} side="right" />
@@ -93,7 +93,7 @@ const Contact: React.FC = () => (
     <SceneCanvas look="night" edge="down" seed={3} />
     <div className="ui-content g-credits">
       <div className="g-wrap">
-        <SceneTitle title="Get In Touch" tape="To be continued" />
+        <SceneTitle title="Get In Touch" />
         <p className="g-credits-note">I'm always open to new opportunities and collaborations. Feel free to reach out!</p>
       </div>
       <div className="g-tapes">

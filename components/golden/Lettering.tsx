@@ -50,10 +50,9 @@ export const NamePlate: React.FC<{ text: string; className?: string }> = ({ text
   </span>
 );
 
-/** A section's heading: the logo's lettering, with its programme name on a strip of tape. */
-export const SceneTitle: React.FC<{ title: string; tape: string }> = ({ title, tape }) => (
+/** A section's heading, in the logo's lettering. */
+export const SceneTitle: React.FC<{ title: string }> = ({ title }) => (
   <div className="g-title">
     <h2><Ink text={title} face="title" /></h2>
-    <span className="g-title-tape" aria-hidden="true">{tape}</span>
   </div>
 );

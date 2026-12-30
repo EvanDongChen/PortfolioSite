@@ -4,7 +4,7 @@
    behind the sections are canvases (components/golden/SceneCanvas.tsx).
 
    Lettering: Abril Fatface for the logo and headings, Philosopher Bold Italic
-   for name plates and tape, Overlock Black Italic for menus. */
+   for name plates, Overlock Black Italic for menus. */
 
 @font-face {
   font-family: 'Golden Title';
@@ -72,19 +72,6 @@ html.golden-theme ::selection { background: var(--ink); color: var(--yellow); }
 
 .g-title { position: relative; display: inline-block; transform: rotate(-5deg); transform-origin: 0 100%; z-index: 2; }
 .g-title h2 { font-size: clamp(3.1rem, 5.4vw, 5.2rem); line-height: 1; }
-.g-title-tape {
-  position: absolute;
-  left: 34%;
-  bottom: -0.95em;
-  padding: 0.28em 1.1em 0.32em 0.9em;
-  font: var(--menu);
-  font-size: 1.12rem;
-  line-height: 1;
-  white-space: nowrap;
-  color: var(--ink);
-  background: var(--cream);
-  clip-path: polygon(2% 8%, 100% 0, 97% 92%, 0 100%);
-}
 
 .g-page h3 { container-type: inline-size; }
 .g-plate { position: relative; display: inline-block; font-size: min(var(--plate-max, 3.4rem), calc(100cqw / (var(--len) * 0.76))); line-height: 1; transform: rotate(-5deg); }
@@ -226,7 +213,7 @@ html.golden-theme ::selection { background: var(--ink); color: var(--yellow); }
 
 .g-hero-talk { grid-area: talk; position: relative; z-index: 3; max-width: 610px; margin-top: 42px; animation: g-rise 0.5s 0.55s cubic-bezier(0.2, 1.1, 0.4, 1) both; }
 .g-talk { padding: 2rem 2.1rem 1.6rem; font-size: 0.97rem; line-height: 1.6; }
-.g-talk a { font-weight: 700; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; text-decoration-color: #ff5a00; }
+.g-talk a { font-weight: 700; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; text-decoration-color: #ff9500; }
 .g-talk a:hover { background: var(--yellow); }
 .g-talk-name, .g-info-tab {
   position: absolute;
@@ -761,7 +748,6 @@ html.golden-theme .hud-panel button:disabled { opacity: 0.45; background: #fff; 
   .g-talk { padding: 1.8rem 1.5rem 1.5rem; }
 
   .g-title { margin-left: 4px; }
-  .g-title-tape { bottom: -1.35em; font-size: 1rem; }
   .g-school { grid-template-columns: 1fr; gap: 44px; margin-top: 64px; }
   .g-grade { width: 220px; margin: 0 auto; }
   .g-grade .g-ink { font-size: 5rem; }
