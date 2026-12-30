@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { usePerformance } from '../../contexts/PerformanceContext';
 import { Env, IRIS_S, LookName, paintCut, paintEdge, paintScene } from '../../lib/golden/scenes';
+import { setDensity } from '../../lib/golden/shapes';
 
 interface Props {
   look: LookName;
@@ -18,8 +19,10 @@ interface Props {
 
 /** The most pixels one scene draws, whatever the screen. */
 const MAX_PIXELS = 3.2e6;
-/** Showing less of itself than this share of the window, a scene draws every other frame. */
-const SLIVER = 0.45;
+/** Only what's on screen is drawn, and this much either side of it for scrolling to reveal. */
+const MARGIN = 160;
+/** How long an entrance or a cut lasts, when everything's flying: drawn at every frame, whatever the cap. */
+const LIVELY_S = 2.2;
 /** Where a still frame is taken for reduced motion: everything has popped in by then. */
 const STILL_S = 6;
 
@@ -60,9 +63,12 @@ const SceneCanvas: React.FC<Props> = ({ look, anchor, anchorShare = 0.6, rings =
 
     let w = 0, h = 0, slant = 0, scale = 1;
     let ax = 0, ay = 0, ar = 0;
-    let shown = lookRef.current, before: LookName | null = null;
-    let started = -1, beforeStarted = 0;
-    let onScreen = false, inView = false, sliver = false, raf = 0, last = 0;
+    let shown = lookRef.current, started = -1;
+    // The look before, as it was when the cut away from it began.
+    let before: HTMLCanvasElement | null = null;
+    let onScreen = false, inView = false, raf = 0, last = 0;
+    // Draw all of it next time, on screen or not.
+    let whole = true, settled = false;
     let px = 0, py = 0;
 
     const measure = () => {
@@ -76,6 +82,7 @@ const SceneCanvas: React.FC<Props> = ({ look, anchor, anchorShare = 0.6, rings =
       canvas.style.height = `${h}px`;
       const cw = Math.round(w * scale), ch = Math.round(h * scale);
       if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      whole = true;
       const a = anchor?.current?.getBoundingClientRect();
       ax = a ? a.left - box.left + a.width / 2 : w / 2;
       ay = a ? a.top - box.top + a.height / 2 + slant : h / 2;
@@ -87,38 +94,59 @@ const SceneCanvas: React.FC<Props> = ({ look, anchor, anchorShare = 0.6, rings =
     const paint = (now: number, still = false) => {
       const t = still ? STILL_S : started < 0 ? 0 : (now - started) / 1000;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      if (slant) {
-        ctx.clearRect(0, 0, w, slant + 2);
-        ctx.save();
+      setDensity(scale);
+      ctx.save();
+      if (!whole && !still) {
+        const top = canvas.getBoundingClientRect().top;
+        const from = Math.max(0, -top - MARGIN), to = Math.min(h, window.innerHeight - top + MARGIN);
         ctx.beginPath();
-        ctx.moveTo(0, edge === 'up' ? slant : 0);
-        ctx.lineTo(w, edge === 'up' ? 0 : slant);
-        ctx.lineTo(w, h);
-        ctx.lineTo(0, h);
+        ctx.rect(0, from, w, Math.max(0, to - from));
         ctx.clip();
       }
-      if (before && !still && t < IRIS_S) paintCut(ctx, before, shown, env((now - beforeStarted) / 1000), env(t));
-      else { before = null; paintScene(ctx, shown, env(t)); }
+      whole = false;
+      if (before && !still && t < IRIS_S) paintCut(ctx, before, shown, env(t));
+      else {
+        // The old look may still be showing above or below the window.
+        if (before) whole = true;
+        before = null;
+        paintScene(ctx, shown, env(t));
+      }
       if (slant) {
-        ctx.restore();
+        // Cut off along the slant afterwards: clipping to it would slow every shape down.
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(w, 0);
+        ctx.lineTo(edge === 'up' ? 0 : w, slant);
+        ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
         paintEdge(ctx, w, slant, edge === 'up', still ? STILL_S : started < 0 ? 0 : now / 1000, seed);
       }
+      ctx.restore();
     };
 
     const change = (now: number) => {
       if (lookRef.current === shown) return;
-      before = shown;
-      beforeStarted = started < 0 ? now : started;
+      before = null;
+      if (onScreen) {
+        before = document.createElement('canvas');
+        before.width = canvas.width;
+        before.height = canvas.height;
+        before.getContext('2d')?.drawImage(canvas, 0, 0);
+      }
       shown = lookRef.current;
       started = now;
     };
 
     const step = 1000 / (tier === 'low' ? 20 : frameRate) - 4;
+    const livelyStep = 1000 / (tier === 'low' ? 30 : 60) - 4;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (now - last < (sliver ? step * 2 + 4 : step)) return;
+      const lively = started >= 0 && now - started < LIVELY_S * 1000;
+      if (now - last < (lively ? Math.min(livelyStep, step) : step)) return;
       last = now;
       if (started < 0 && inView && !holdRef.current) started = now;
+      if (settled !== !lively) { settled = !lively; whole = true; }
       change(now);
       px += (pointer.x - px) * 0.12;
       py += (pointer.y - py) * 0.12;
@@ -138,12 +166,11 @@ const SceneCanvas: React.FC<Props> = ({ look, anchor, anchorShare = 0.6, rings =
     if (anchor?.current) size.observe(anchor.current);
     const seen = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
-      sliver = entry.intersectionRect.height < window.innerHeight * SLIVER;
       if (!inView && entry.intersectionRatio > 0.06) { inView = true; measure(); }
       // Gone altogether: it makes its entrance again next time.
       if (!onScreen) { inView = false; started = -1; }
       run();
-    }, { threshold: [0, 0.07, 0.15, 0.25, 0.35, 0.45, 0.55, 0.7] });
+    }, { threshold: [0, 0.07, 0.15] });
     seen.observe(canvas);
     document.addEventListener('visibilitychange', run);
     if (listening++ === 0) window.addEventListener('pointermove', onMove, { passive: true });

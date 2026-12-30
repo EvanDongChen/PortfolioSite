@@ -1,5 +1,5 @@
 import type { Page } from '../contexts/ThemeContext';
-import { IrisView, drawClose, drawOpen } from './golden/iris';
+import { IrisView, makeIris } from './golden/iris';
 
 /**
  * The move between pages: a wave of pixel blocks ripples out from wherever the
@@ -47,6 +47,10 @@ const within = (work: Promise<unknown>, ms: number) => Promise.race([work.catch(
 // The new page says when its world is ready to be looked at.
 let onReady: (() => void) | null = null;
 export const markPageReady = () => { onReady?.(); };
+// And may ask to be told when the cover starts to come off (straight away, if there isn't one).
+let covering = false;
+let onOpen: (() => void) | null = null;
+export const whenUncovered = (tell: () => void) => { if (covering) onOpen = tell; else tell(); };
 
 let running = false;
 let queued: (() => void) | null = null;
@@ -86,6 +90,10 @@ export const coverFirstLoad = (page: Page) => {
 
 const IRIS_CLOSE_MS = 860;
 const IRIS_OPEN_MS = 900;
+/** The new page's first frames are its heaviest: it's shown once they run this smoothly, or after this long. */
+const SETTLED_GAP_MS = 24;
+const SETTLED_FRAMES = 4;
+const MAX_SETTLE_MS = 900;
 
 /** The move into the golden channel: stars rush out of the switch, then one opens onto the page. */
 const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => {
@@ -104,6 +112,7 @@ const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => 
 
   const middle: IrisView = { w, h, x: w / 2, y: h / 2 };
   const from: IrisView = { ...middle, ...origin };
+  const iris = makeIris(ctx, scale, covered ? middle : from, middle);
   const t0 = performance.now();
   const time = () => (performance.now() - t0) / 1000;
   const sweep = async (ms: number, draw: (p: number) => void) => {
@@ -120,19 +129,32 @@ const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => 
 
   let isReady = false;
   onReady = () => { isReady = true; };
+  covering = true;
   try {
-    if (covered) drawClose(ctx, middle, 1, 0);
-    else await sweep(IRIS_CLOSE_MS, p => drawClose(ctx, from, p, time()));
+    if (covered) iris.close(1, 0);
+    else await sweep(IRIS_CLOSE_MS, p => iris.close(p, time()));
     await prepared;
     swap();
     const waiting = performance.now();
     while (!isReady && !document.hidden && performance.now() - waiting < MAX_READY_MS) {
       await nextFrame();
-      drawClose(ctx, middle, 1, time());
+      iris.close(1, time());
     }
-    await nextFrame();
-    await sweep(IRIS_OPEN_MS, p => drawOpen(ctx, middle, p, time()));
+    const settling = performance.now();
+    for (let calm = 0, last = settling; calm < SETTLED_FRAMES && !document.hidden && last - settling < MAX_SETTLE_MS;) {
+      await nextFrame();
+      const now = performance.now();
+      calm = now - last < SETTLED_GAP_MS ? calm + 1 : 0;
+      last = now;
+      iris.close(1, time());
+    }
+    covering = false;
+    onOpen?.();
+    onOpen = null;
+    await sweep(IRIS_OPEN_MS, p => iris.open(p, time()));
   } finally {
+    covering = false;
+    onOpen = null;
     onReady = null;
     canvas.remove();
   }

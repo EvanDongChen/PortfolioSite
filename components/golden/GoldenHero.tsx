@@ -52,46 +52,37 @@ const Portrait: React.FC<{ live: boolean }> = ({ live }) => {
     return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMove); };
   }, [reducedMotion, live]);
 
+  // Each afterimage is the cutout filled in with its colour, once; as CSS masks they'd be worked out every frame.
+  const tint = (img: HTMLImageElement) => layers.current.slice(1).forEach((el, i) => {
+    if (!(el instanceof HTMLCanvasElement)) return;
+    el.width = el.height = Math.min(img.naturalWidth, 720);
+    const ctx = el.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(img, 0, 0, el.width, el.height);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = GHOSTS[i];
+    ctx.fillRect(0, 0, el.width, el.height);
+  });
+
   return (
     <div className="g-portrait-cut">
       {GHOSTS.map((colour, i) => (
-        <div
-          key={colour}
-          ref={el => { layers.current[i + 1] = el; }}
-          className="g-ghost"
-          style={{ background: colour, zIndex: GHOSTS.length - i, WebkitMaskImage: `url(${PERSON})`, maskImage: `url(${PERSON})` }}
-        />
+        <canvas key={colour} ref={el => { layers.current[i + 1] = el; }} className="g-ghost" style={{ zIndex: GHOSTS.length - i }} />
       ))}
-      <img ref={el => { layers.current[0] = el; }} className="g-person" src={PERSON} alt="Evan Chen" draggable={false} fetchPriority="high" />
+      <img ref={el => { layers.current[0] = el; }} className="g-person" src={PERSON} alt="Evan Chen" draggable={false} fetchPriority="high" onLoad={e => tint(e.currentTarget)} />
     </div>
   );
 };
 
-/** Steps down the side of the logo's letters. */
-const DEPTH = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 /** Where light catches the letters, as shares of the logo, and how big and when. */
 const GLINTS = [{ x: 23, y: 42, r: 11, d: 0 }, { x: 86, y: 17, r: 14, d: 0.9 }, { x: 42, y: 69, r: 9, d: 1.7 }, { x: 83, y: 59, r: 11, d: 2.4 }];
 
-/** The logo: one drawing in layers, so every line's rims run together. */
+/** The logo's picture (made by scripts/golden-logo.mjs): its sheet, and how far its rims reach past that. */
+export const LOGO = { src: `${import.meta.env.BASE_URL}images/golden-logo.webp`, w: 860, h: 560, bleed: 44 };
+
 const Logo: React.FC = () => (
   <div className="g-logo" aria-hidden="true">
-  <svg viewBox="0 0 860 560">
-    <defs>
-      <g id="g-logo-words">
-        <g transform="rotate(-9 430 280)">
-          <text x="58" y="246" className="g-logo-big">Evan</text>
-          <text x="196" y="424" className="g-logo-big">Chen</text>
-          <text x="150" y="494" className="g-logo-small">Computer Science Student</text>
-          <text x="262" y="548" className="g-logo-small" style={{ fontSize: 58 }}>&amp; DEVELOPER</text>
-        </g>
-      </g>
-    </defs>
-    {/* Rims first, each following the letters' depth all the way down. */}
-    {([['#0d0b0a', 56], ['#ffb800', 44], ['#0d0b0a', 19]] as const).map(([colour, width]) => DEPTH.map(i => (
-      <use key={`${width}-${i}`} href="#g-logo-words" x={-i * 1.1} y={i * 1.7} fill={colour} stroke={colour} strokeWidth={width} />
-    )))}
-    <use href="#g-logo-words" fill="#fff" />
-  </svg>
+  <img src={LOGO.src} alt="" draggable={false} style={{ left: `${(-LOGO.bleed / LOGO.w) * 100}%`, top: `${(-LOGO.bleed / LOGO.h) * 100}%`, width: `${(1 + (2 * LOGO.bleed) / LOGO.w) * 100}%` }} />
   {/* Drawings of their own, so twinkling never repaints the letters. */}
   {GLINTS.map(({ x, y, r, d }) => (
     <svg key={x} className="g-logo-glint" viewBox="-10 -12 20 24" style={{ left: `${x}%`, top: `${y}%`, width: `${r}%`, animationDelay: `${d}s` }}>

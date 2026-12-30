@@ -6,8 +6,8 @@
  */
 import {
   CREAM, Ctx, GOLD, INK, YELLOW, Bull, TAU,
-  at, backOut, beam, blossom, bull, clamp01, clover, daisy, disc, gear, heartPath, hexPath, houndstooth, inOut,
-  irisCover, irisPath, lerp, outExpo, poly, pop, ring, rng, sparkle, star5,
+  at, backOut, beam, blossom, bull, clamp01, clover, daisy, dashes, disc, gear, heart, hexPath, houndstooth, inOut,
+  irisCover, lerp, outExpo, outsideIris, poly, pop, ring, rng, sparkle, stamp, star5,
 } from './shapes';
 
 export type LookName = 'title' | 'black' | 'orange' | 'green' | 'red' | 'purple' | 'pink' | 'blue' | 'yellow' | 'night';
@@ -211,22 +211,21 @@ const black: Paint = (ctx, e) => {
   const { w, h, t } = e;
   // The moire flower: petals of nested lines, turning.
   const fr = Math.min(w, h * 1.4) * 0.42;
-  at(ctx, w * 0.93 + e.px * 10, h * 0.1 + e.py * 8, t * 0.05, fr * pop(t, 0.05, 0.7), () => {
-    ctx.strokeStyle = '#77777c';
-    ctx.lineWidth = 0.017;
-    const lines = e.lean ? 3 : 5;
+  stamp(ctx, 'moire', w * 0.93 + e.px * 10, h * 0.1 + e.py * 8, fr * pop(t, 0.05, 0.7), t * 0.05, 1.02, g => {
+    g.strokeStyle = '#77777c';
+    g.lineWidth = 0.017;
     for (let i = 0; i < 12; i++) {
-      ctx.rotate(TAU / 12);
-      ctx.beginPath();
-      for (let q = 0; q < lines; q++) {
+      g.rotate(TAU / 12);
+      g.beginPath();
+      for (let q = 0; q < 5; q++) {
         const k = 1 - q * 0.18, s = 0.06 + q * 0.035;
-        ctx.moveTo(0, -s);
-        ctx.bezierCurveTo(0.32 * k, -0.42, 0.18 * k, -0.7 * k - 0.1, 0, -k);
-        ctx.bezierCurveTo(-0.18 * k, -0.7 * k - 0.1, -0.32 * k, -0.42, 0, -s);
+        g.moveTo(0, -s);
+        g.bezierCurveTo(0.32 * k, -0.42, 0.18 * k, -0.7 * k - 0.1, 0, -k);
+        g.bezierCurveTo(-0.18 * k, -0.7 * k - 0.1, -0.32 * k, -0.42, 0, -s);
       }
-      ctx.stroke();
+      g.stroke();
     }
-  });
+  }, fr);
   // Houndstooth up the far corner, sliding.
   const pattern = ctx.createPattern(houndstooth() as CanvasImageSource, 'repeat');
   if (pattern) {
@@ -394,17 +393,10 @@ const purple: Paint = (ctx, e) => {
   pylons(ctx, e, '#c9a8ff', 0.5);
   // Red dashes flying across, then black shards.
   ctx.save();
-  ctx.strokeStyle = '#ff2436';
-  ctx.lineWidth = 5;
-  ctx.setLineDash([26, 18]);
-  ctx.lineDashOffset = -t * 60;
   ctx.globalAlpha = clamp01(t * 3);
-  ctx.beginPath();
-  ctx.moveTo(w * 0.62, h * 0.72); ctx.lineTo(w * 1.02, h * 0.26);
-  ctx.moveTo(w * 0.6, h * 0.6); ctx.lineTo(w * 1.02, h * 0.54);
-  ctx.moveTo(w * 0.84, h); ctx.lineTo(w * 0.97, -10);
-  ctx.moveTo(-10, h * 0.42); ctx.lineTo(w * 0.24, h * 0.1);
-  ctx.stroke();
+  for (const [x0, y0, x1, y1] of [[0.62, 0.72, 1.02, 0.26], [0.6, 0.6, 1.02, 0.54], [0.84, 1, 0.97, -0.01], [-0.01, 0.42, 0.24, 0.1]]) {
+    dashes(ctx, w * x0, h * y0, w * x1, h * y1, 5, 26, 18, t * 60, '#ff2436');
+  }
   ctx.restore();
   const shards: [number, number, number, number, string, number][] = [
     [0.86, 0.2, 0.2, -1.0, INK, 0], [0.95, 0.42, 0.19, -0.92, INK, 1], [0.76, 0.12, 0.13, -1.05, INK, 2], [1.0, 0.12, 0.16, -0.9, INK, 3],
@@ -449,12 +441,7 @@ const pink: Paint = (ctx, e) => {
   const r = rng(77);
   for (let i = 0; i < (e.lean ? 9 : 18); i++) {
     const rise = (r() + t * (0.03 + r() * 0.04)) % 1, x = r() * w, s = 9 + r() ** 2 * 26, beat = 1 + 0.12 * Math.max(0, Math.sin(t * 4 + i));
-    at(ctx, x + Math.sin(t + i) * 14, h * (1.05 - rise * 1.1), Math.sin(t * 0.8 + i) * 0.3, beat * clamp01(t * 2), () => {
-      heartPath(ctx, s);
-      ctx.fillStyle = [INK, '#ffffff', '#c6ff2e', '#5a16d6'][i % 4];
-      ctx.fill();
-      if (i % 4 === 0) { heartPath(ctx, s * 0.55); ctx.fillStyle = '#ffffff'; ctx.fill(); }
-    });
+    heart(ctx, x + Math.sin(t + i) * 14, h * (1.05 - rise * 1.1), s * beat * clamp01(t * 2), Math.sin(t * 0.8 + i) * 0.3, [INK, '#ffffff', '#c6ff2e', '#5a16d6'][i % 4], i % 4 ? undefined : '#ffffff');
   }
   twinkles(ctx, e, ['#ffffff'], 18, 14);
 };
@@ -535,41 +522,63 @@ const yellow: Paint = (ctx, e) => {
   twinkles(ctx, e, ['#ffffff', INK], 16, 25);
 };
 
-/** A telegraph pole in one glowing line. */
+/** One straight line. Each is stroked by itself: the GPU has a quick way with a lone line, but not with a path of many. */
+const line = (ctx: Ctx, x0: number, y0: number, x1: number, y1: number) => {
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.stroke();
+};
+
+/** A telegraph pole in glowing lines. */
 const pole = (ctx: Ctx, x: number, y: number, h: number, lean: number, colour: string) => {
   ctx.strokeStyle = colour;
   ctx.lineWidth = Math.max(2, h * 0.012);
   const s = h * 0.13;
-  ctx.beginPath();
-  ctx.moveTo(x, y); ctx.lineTo(x + lean, y - h);
+  line(ctx, x, y, x + lean, y - h);
   for (const [k, l] of [[0.9, 1], [0.8, 1.25], [0.68, 0.7]] as const) {
     const cx = x + lean * k, cy = y - h * k;
-    ctx.moveTo(cx - s * l, cy - s * 0.1 * l); ctx.lineTo(cx + s * l, cy + s * 0.1 * l);
-    for (const o of [-0.9, -0.45, 0.45, 0.9]) { ctx.moveTo(cx + o * s * l, cy); ctx.lineTo(cx + o * s * l, cy - s * 0.22); }
+    line(ctx, cx - s * l, cy - s * 0.1 * l, cx + s * l, cy + s * 0.1 * l);
+    for (const o of [-0.9, -0.45, 0.45, 0.9]) line(ctx, cx + o * s * l, cy, cx + o * s * l, cy - s * 0.22);
   }
-  ctx.stroke();
 };
 
 const TAPE_FONT = "italic 700 20px 'Golden Plate', Georgia, serif";
+/** A length of tape before it repeats: one KEEP OUT, six hazard stripes. */
+const TAPE_W = 156, TAPE_H = 34;
+let printed: HTMLCanvasElement | null = null;
+/** A repeat of tape, printed once at twice its size. */
+const tapeRoll = () => {
+  if (printed) return printed;
+  const roll = document.createElement('canvas');
+  roll.width = TAPE_W * 2;
+  roll.height = TAPE_H * 2;
+  const g = roll.getContext('2d') as Ctx;
+  g.scale(2, 2);
+  g.fillStyle = '#e9cf16';
+  g.fillRect(0, 0, TAPE_W, TAPE_H);
+  for (let q = -26; q < TAPE_W + 26; q += 26) {
+    poly(g, INK, q, 0, q + 14, 0, q + 10, 5, q - 4, 5);
+    poly(g, INK, q, 29, q + 14, 29, q + 10, 34, q - 4, 34);
+  }
+  g.fillStyle = INK;
+  g.font = TAPE_FONT;
+  g.fillText('KEEP OUT', 24, 24);
+  // Until the lettering has loaded, print it again next time.
+  if (document.fonts?.check(TAPE_FONT)) printed = roll;
+  return roll;
+};
 const tape = (ctx: Ctx, x: number, y: number, len: number, rot: number, size: number, slide: number, k: number) => {
   if (k <= 0) return;
+  const roll = tapeRoll(), unit = size / TAPE_H, step = TAPE_W * unit, end = len * k;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
-  ctx.beginPath();
-  ctx.rect(0, -size / 2, len * k, size);
-  ctx.clip();
-  ctx.fillStyle = '#e9cf16';
-  ctx.fillRect(0, -size / 2, len, size);
-  ctx.scale(size / 34, size / 34);
-  ctx.fillStyle = INK;
-  const n = (len * 34) / size;
-  ctx.font = TAPE_FONT;
-  for (let i = -1; i * 150 < n; i++) ctx.fillText('KEEP OUT', i * 150 + (slide % 150), 7);
-  for (let i = -1; i * 26 < n; i++) {
-    const q = i * 26 + (slide % 26);
-    poly(ctx, INK, q, -17, q + 14, -17, q + 10, -12, q - 4, -12);
-    poly(ctx, INK, q, 12, q + 14, 12, q + 10, 17, q - 4, 17);
+  for (let d = (((slide * unit) % step) + step) % step - step; d < end; d += step) {
+    // Trimmed at both ends rather than clipped.
+    const from = Math.max(0, d), to = Math.min(end, d + step);
+    if (to <= from) continue;
+    ctx.drawImage(roll, ((from - d) / unit) * 2, 0, ((to - from) / unit) * 2, TAPE_H * 2, from, -size / 2, to - from + 0.3, size);
   }
   ctx.restore();
 };
@@ -599,29 +608,27 @@ const night: Paint = (ctx, e) => {
   // Wires, then the poles that carry them.
   ctx.strokeStyle = '#c8250c';
   ctx.lineWidth = 2;
-  ctx.beginPath();
   const wires: [number, number, number, number, number][] = [[-0.02, 0.14, 0.62, 0.02, 0.1], [0.12, 0.0, 1.02, 0.4, 0.06], [-0.02, 0.4, 1.02, 0.18, 0.12], [0.5, 0.0, 1.02, 0.22, 0.05], [-0.02, 0.52, 0.8, 0.6, 0.1]];
   for (const [x0, y0, x1, y1, sag] of wires) {
+    ctx.beginPath();
     ctx.moveTo(x0 * w, y0 * h);
     ctx.quadraticCurveTo(((x0 + x1) / 2) * w, ((y0 + y1) / 2 + sag + Math.sin(t * 0.8 + y0 * 9) * 0.006) * h, lerp(x0, x1, k) * w, lerp(y0, y1, k) * h);
+    ctx.stroke();
   }
-  ctx.stroke();
   const poles: [number, number, number, string][] = [[0.08, 0.62, 8, '#ff5a14'], [0.93, 0.7, -10, '#ff5a14'], [0.8, 0.42, 4, '#b83a10'], [0.24, 0.36, -4, '#a5330e'], [0.62, 0.28, 3, '#7a260c']];
   for (const [px, ph, lean, c] of poles) pole(ctx, px * w + e.px * ph * 8, h, h * ph * k, lean, c);
   tape(ctx, w * (w < 700 ? 1.02 : 0.62), -20, h * 1.4, 2.0, 24, t * 14, outExpo(clamp01((t - 0.2) / 1)));
   tape(ctx, -20, h * 0.68, w * 1.1, 0.1, 22, -t * 18, outExpo(clamp01((t - 0.35) / 1)));
-  // Rain.
+  // Rain: slivers on a slant, which draw far faster than lines.
   const drops = e.lean ? 60 : 150;
-  ctx.strokeStyle = 'rgba(96,150,255,.5)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
+  ctx.fillStyle = 'rgba(96,150,255,.5)';
+  ctx.save();
+  ctx.transform(1, 0, -0.16, 1, 0, 0);
   for (let i = 0; i < drops; i++) {
     const speed = 0.9 + r() * 0.8, fall = (r() + t * speed) % 1, len = 18 + speed * 26;
-    const rx = r() * (w + 200) - fall * h * 0.16, ry = fall * (h + 80) - 60;
-    ctx.moveTo(rx, ry);
-    ctx.lineTo(rx - len * 0.16, ry + len);
+    ctx.fillRect(r() * (w + 200), fall * (h + 80) - 60, 1.4, len);
   }
-  ctx.stroke();
+  ctx.restore();
   twinkles(ctx, e, ['#ffffff'], 10, 6);
 };
 
@@ -640,27 +647,28 @@ export const IRIS_S = 0.75;
 
 /**
  * The cut from one look to the next: a four-point star opens from the anchor,
- * rimmed in black, white and gold, with the new look inside it.
+ * rimmed in black, white and gold, with the new look inside it. The old look is
+ * a still (`old`, the size of the scene) laid round the outside in one go;
+ * clipping a whole scene to the star, shape by shape, is slow.
  */
-export const paintCut = (ctx: Ctx, from: LookName, to: LookName, before: Env, after: Env) => {
-  const k = clamp01(after.t / IRIS_S);
-  if (k >= 1) { paintScene(ctx, to, after); return; }
-  paintScene(ctx, from, before);
-  const { ax, ay, w, h } = after;
+export const paintCut = (ctx: Ctx, old: CanvasImageSource, to: LookName, e: Env) => {
+  const k = clamp01(e.t / IRIS_S);
+  paintScene(ctx, to, e);
+  if (k >= 1) return;
+  const { ax, ay, w, h } = e;
   const reach = Math.max(Math.hypot(ax, ay), Math.hypot(w - ax, ay), Math.hypot(ax, h - ay), Math.hypot(w - ax, h - ay));
   const r = irisCover(reach) * k ** 2.4 + 30 * backOut(k * 3);
-  for (const [share, colour] of IRIS_RIMS) {
-    ctx.fillStyle = colour;
-    ctx.beginPath();
-    irisPath(ctx, ax, ay, r * share);
-    ctx.fill();
+  // From the inside rim out, each reaching just past where the next begins.
+  for (let i = IRIS_RIMS.length - 1; i >= 0; i--) {
+    ctx.fillStyle = IRIS_RIMS[i][1];
+    outsideIris(ctx, ax, ay, r * (IRIS_RIMS[i + 1]?.[0] ?? 1), r * IRIS_RIMS[i][0] + 2, () => ctx.fill());
   }
-  ctx.save();
-  ctx.beginPath();
-  irisPath(ctx, ax, ay, r);
-  ctx.clip();
-  paintScene(ctx, to, after);
-  ctx.restore();
+  outsideIris(ctx, ax, ay, r * IRIS_RIMS[0][0], reach * 1.5, () => {
+    ctx.save();
+    ctx.clip();
+    ctx.drawImage(old, 0, 0, w, h);
+    ctx.restore();
+  });
 };
 
 /** A strip of stripes along a scene's slanted top edge, laid over the scene before it. */

@@ -7,7 +7,8 @@ import PerformancePanel from '../components/PerformancePanel';
 import ThemeSwitch from '../components/ThemeSwitch';
 import { useRestoreScrollAfterSwitch } from '../contexts/ThemeContext';
 import { filterProjects } from '../data/portfolio';
-import { markPageReady } from '../lib/pageTransition';
+import { markPageReady, whenUncovered } from '../lib/pageTransition';
+import { LOGO } from '../components/golden/GoldenHero';
 import '../styles/golden-theme.css';
 
 /** How far into the iris's opening the title screen comes on. */
@@ -27,17 +28,21 @@ const GoldenApp: React.FC = () => {
     root.classList.add('golden-theme');
     return () => root.classList.remove('golden-theme');
   }, []);
-  // Uncover it once its lettering is in, so the logo never flashes up in another face,
+  // Uncover it once its lettering and logo are in, so nothing flashes up in another face,
   // and bring the title screen on as the iris opens (lib/golden/iris.ts).
   const [live, setLive] = useState(false);
   useEffect(() => {
     let timer = 0;
     const faces = ["16px 'Golden Title'", "italic 700 16px 'Golden Plate'", "italic 900 16px 'Golden Menu'"];
-    Promise.all(faces.map(f => document.fonts?.load(f))).catch(() => undefined).then(() => {
+    const logo = new Image();
+    logo.src = LOGO.src;
+    let gone = false;
+    Promise.all([...faces.map(f => document.fonts?.load(f)), logo.decode()]).catch(() => undefined).then(() => {
+      if (gone) return;
       markPageReady();
-      timer = window.setTimeout(() => setLive(true), CURTAIN_MS);
+      whenUncovered(() => { if (!gone) timer = window.setTimeout(() => setLive(true), CURTAIN_MS); });
     });
-    return () => window.clearTimeout(timer);
+    return () => { gone = true; window.clearTimeout(timer); };
   }, []);
   const [searchTerm, setSearchTerm] = useState('');
   const [isPerformancePanelOpen, setIsPerformancePanelOpen] = useState(false);

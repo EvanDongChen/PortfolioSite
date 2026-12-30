@@ -1,12 +1,10 @@
-import React, { useMemo } from 'react';
-
-/** Where each face's baseline sits in a line one em tall. */
-const BASELINE = { title: 0.86, plate: 0.8 };
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
+import { BLEED, Face, drawInk, keepDrawn } from './ink';
 
 interface InkProps {
   text: string;
   /** The logo's face, or the name plates'. */
-  face?: keyof typeof BASELINE;
+  face?: Face;
   /** How much bigger the first letter is than the last (1 is even). */
   taper?: number;
   className?: string;
@@ -15,31 +13,23 @@ interface InkProps {
 /**
  * Lettering cut out like a sticker: a white or coloured fill on a thick black
  * rim, on a coloured one, on another black one. The real text lays it out
- * (and is what's read and copied); an SVG laid over it draws the rims, since
- * only SVG rounds a stroke's corners. Colours and widths come from CSS.
+ * (and is what's read and copied) but is see-through; a canvas over it shows
+ * the drawing (ink.ts).
  */
 export const Ink: React.FC<InkProps> = ({ text, face = 'plate', taper = 1, className = '' }) => {
+  const box = useRef<HTMLSpanElement>(null), art = useRef<HTMLCanvasElement>(null);
   const letters = useMemo(() => {
     const all = [...text];
-    return all.map((ch, i) => ({ ch, size: taper === 1 ? 1 : taper + (1 - taper) * (i / Math.max(1, all.length - 1)) }));
-  }, [text, taper]);
-  const spans = (Tag: 'span' | 'tspan') => (taper === 1 ? text : letters.map(({ ch, size }, i) => (
-    Tag === 'span'
-      ? <span key={i} style={{ fontSize: `${size}em` }}>{ch}</span>
-      : <tspan key={i} style={{ fontSize: `${size}em` }}>{ch}</tspan>
-  )));
-  // The biggest letter sets the line's baseline.
-  const y = `${BASELINE[face] * Math.max(1, taper)}em`;
+    return all.map((ch, i) => ({ ch: face === 'plate' ? ch.toUpperCase() : ch, size: taper === 1 ? 1 : taper + (1 - taper) * (i / Math.max(1, all.length - 1)) }));
+  }, [text, taper, face]);
+  useLayoutEffect(() => {
+    const el = box.current, canvas = art.current;
+    if (el && canvas) return keepDrawn(el, () => drawInk(canvas, el, face, letters));
+  }, [letters, face]);
   return (
-    <span className={`g-ink g-ink-${face} ${className}`}>
-      <span className="g-ink-text">{spans('span')}</span>
-      <svg className="g-ink-art" aria-hidden="true">
-        <text className="g-ink-rim3" y={y} xmlSpace="preserve">{spans('tspan')}</text>
-        <text className="g-ink-rim2" y={y} xmlSpace="preserve">{spans('tspan')}</text>
-        <text className="g-ink-depth" y={y} xmlSpace="preserve">{spans('tspan')}</text>
-        <text className="g-ink-rim1" y={y} xmlSpace="preserve">{spans('tspan')}</text>
-        <text className="g-ink-fill" y={y} xmlSpace="preserve">{spans('tspan')}</text>
-      </svg>
+    <span ref={box} className={`g-ink g-ink-${face} ${className}`}>
+      <span className="g-ink-text">{taper === 1 ? text : letters.map(({ size }, i) => <span key={i} style={{ fontSize: `${size}em` }}>{[...text][i]}</span>)}</span>
+      <canvas ref={art} className="g-ink-art" style={{ inset: `${-BLEED}em` }} aria-hidden="true" />
     </span>
   );
 };

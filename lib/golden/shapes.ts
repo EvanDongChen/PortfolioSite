@@ -54,14 +54,27 @@ export const bull = (ctx: Ctx, x: number, y: number, r: number, spec: Bull) => {
   for (const [share, colour] of spec) disc(ctx, x, y, r * share, colour);
 };
 
-/** The opening's iris: a four-point star whose sides are quarter circles, so it opens onto everything. */
-export const irisPath = (ctx: Ctx, x: number, y: number, r: number) => {
-  ctx.moveTo(x, y - r);
-  ctx.arc(x + r, y - r, r, Math.PI, Math.PI / 2, true);
-  ctx.arc(x + r, y + r, r, -Math.PI / 2, -Math.PI, true);
-  ctx.arc(x - r, y + r, r, 0, -Math.PI / 2, true);
-  ctx.arc(x - r, y - r, r, Math.PI / 2, 0, true);
-  ctx.closePath();
+/**
+ * The opening's iris is a four-point star whose sides are quarter circles, so
+ * it opens onto everything. This is what's outside one, out to `reach` from its middle, a quarter at a
+ * time: each is a square with its inside corner rounded off. That's convex, so
+ * it's quick to fill or clip to; the star itself is anything but.
+ */
+export const outsideIris = (ctx: Ctx, x: number, y: number, r: number, reach: number, draw: () => void) => {
+  const far = Math.max(reach, r);
+  // Quarters meet on whole pixels, or the join would show as a hairline.
+  x = Math.round(x * density) / density;
+  y = Math.round(y * density) / density;
+  for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+    ctx.beginPath();
+    ctx.moveTo(x + sx * r, y);
+    ctx.lineTo(x + sx * far, y);
+    ctx.lineTo(x + sx * far, y + sy * far);
+    ctx.lineTo(x, y + sy * far);
+    ctx.lineTo(x, y + sy * r);
+    ctx.arcTo(x, y, x + sx * r, y, r);
+    draw();
+  }
 };
 /** How big an iris must be to cover everything within `reach` of its middle. */
 export const irisCover = (reach: number) => reach / (Math.SQRT2 - 1) + 4;
@@ -103,9 +116,44 @@ export const at = (ctx: Ctx, x: number, y: number, rot: number, scale: number, d
   ctx.restore();
 };
 
+/** Device pixels to a unit on the canvas being drawn, so stamps come out sharp. Set before painting. */
+let density = 1;
+export const setDensity = (d: number) => { density = d; };
+
+const stamps = new Map<string, CanvasImageSource>();
+/**
+ * A curvy shape, drawn once (a unit across, within `reach` of the middle) and
+ * then stamped as a picture. Filling curves afresh every frame is what costs
+ * the GPU; turning and scaling a picture is next to nothing. `full` is the
+ * radius it settles at, if it should be drawn at that size from the start.
+ */
+export const stamp = (ctx: Ctx, key: string, x: number, y: number, r: number, rot: number, reach: number, draw: (g: Ctx) => void, full = r) => {
+  if (r <= 0.3) return;
+  let half = 16;
+  while (half < full * reach * density && half < 1024) half *= 2;
+  const id = `${key}/${half}`;
+  let picture = stamps.get(id);
+  if (!picture) {
+    const sheet = typeof OffscreenCanvas === 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(half * 2, half * 2);
+    sheet.width = sheet.height = half * 2;
+    const g = sheet.getContext('2d') as Ctx;
+    g.translate(half, half);
+    g.scale(half / reach, half / reach);
+    draw(g);
+    picture = 'transferToImageBitmap' in sheet ? sheet.transferToImageBitmap() : sheet;
+    stamps.set(id, picture);
+  }
+  const d = r * reach;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.drawImage(picture, -d, -d, d * 2, d * 2);
+  ctx.restore();
+};
+
 /** A round-petalled sixties daisy, solid or as loops of line. */
-export const daisy = (ctx: Ctx, x: number, y: number, r: number, rot: number, petals: number, fill: string, middle?: string, line = 0) =>
-  at(ctx, x, y, rot, r, () => {
+export const daisy = (to: Ctx, x: number, y: number, r: number, rot: number, petals: number, fill: string, middle?: string, line = 0) =>
+  stamp(to, `daisy ${petals} ${fill} ${middle} ${line}`, x, y, r, rot, 1.1, ctx => {
     ctx.fillStyle = fill;
     ctx.strokeStyle = fill;
     ctx.lineWidth = line;
@@ -122,8 +170,8 @@ export const daisy = (ctx: Ctx, x: number, y: number, r: number, rot: number, pe
   });
 
 /** A cherry blossom: five notched petals and its stamens. */
-export const blossom = (ctx: Ctx, x: number, y: number, r: number, rot: number, fill: string, detail: string) =>
-  at(ctx, x, y, rot, r, () => {
+export const blossom = (to: Ctx, x: number, y: number, r: number, rot: number, fill: string, detail: string) =>
+  stamp(to, `blossom ${fill} ${detail}`, x, y, r, rot, 1.06, ctx => {
     for (let i = 0; i < 5; i++) {
       ctx.rotate(TAU / 5);
       ctx.fillStyle = fill;
@@ -141,8 +189,8 @@ export const blossom = (ctx: Ctx, x: number, y: number, r: number, rot: number, 
   });
 
 /** A four-leaf clover, each leaf a heart nested in a darker one. */
-export const clover = (ctx: Ctx, x: number, y: number, r: number, rot: number, dark: string, light: string, heart?: string) =>
-  at(ctx, x, y, rot, r, () => {
+export const clover = (to: Ctx, x: number, y: number, r: number, rot: number, dark: string, light: string, heart?: string) =>
+  stamp(to, `clover ${dark} ${light} ${heart}`, x, y, r, rot, 1, ctx => {
     const leaves = (s: number, fill: string) => {
       ctx.fillStyle = fill;
       for (let i = 0; i < 4; i++) {
@@ -163,12 +211,35 @@ export const clover = (ctx: Ctx, x: number, y: number, r: number, rot: number, d
     if (heart) disc(ctx, 0, 0, 0.13, heart);
   });
 
-export const heartPath = (ctx: Ctx, r: number) => {
+const heartPath = (ctx: Ctx, r: number) => {
   ctx.beginPath();
   ctx.moveTo(0, r * 0.9);
   ctx.bezierCurveTo(-r * 1.5, -r * 0.15, -r * 0.75, -r * 1.15, 0, -r * 0.42);
   ctx.bezierCurveTo(r * 0.75, -r * 1.15, r * 1.5, -r * 0.15, 0, r * 0.9);
   ctx.closePath();
+};
+
+/** A heart, with another inside it if given a second colour. */
+export const heart = (to: Ctx, x: number, y: number, r: number, rot: number, fill: string, inner?: string) =>
+  stamp(to, `heart ${fill} ${inner}`, x, y, r, rot, 1.15, ctx => {
+    heartPath(ctx, 1);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (!inner) return;
+    heartPath(ctx, 0.55);
+    ctx.fillStyle = inner;
+    ctx.fill();
+  });
+
+/** A dashed line, running: a row of slivers, since dashing a path is slow. */
+export const dashes = (ctx: Ctx, x0: number, y0: number, x1: number, y1: number, width: number, on: number, off: number, run: number, fill: string) => {
+  const len = Math.hypot(x1 - x0, y1 - y0), step = on + off;
+  ctx.save();
+  ctx.translate(x0, y0);
+  ctx.rotate(Math.atan2(y1 - y0, x1 - x0));
+  ctx.fillStyle = fill;
+  for (let d = (run % step) - step; d < len; d += step) ctx.fillRect(d, -width / 2, on, width);
+  ctx.restore();
 };
 
 export const hexPath = (ctx: Ctx, r: number) => {

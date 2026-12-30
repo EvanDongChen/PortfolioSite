@@ -14,9 +14,11 @@ interface Props {
 }
 
 // The silhouette's pieces, on a 1000 x 755 sheet.
-const AERIALS: [path: string, hinge: string][] = [
-  ['M462 126 L300 26 L388 6 L478 118 Z M330 28 L446 104 L384 21 Z', '470px 122px'],
-  ['M522 118 L640 2 L742 20 L538 126 Z M646 18 L560 102 L708 26 Z', '530px 122px'],
+// The aerials have drawings (and so layers) of their own, over a part of the sheet, so whipping them about repaints nothing.
+const AERIAL_BOX = { x: 280, y: 0, w: 480, h: 160 };
+const AERIALS: [path: string, hinge: [x: number, y: number]][] = [
+  ['M462 126 L300 26 L388 6 L478 118 Z M330 28 L446 104 L384 21 Z', [470, 122]],
+  ['M522 118 L640 2 L742 20 L538 126 Z M646 18 L560 102 L708 26 Z', [530, 122]],
 ];
 const HOOD = 'M408 152 C412 104 588 104 592 152 Z';
 const FEET = 'M196 632 L276 632 L228 751 L166 751 Z M724 632 L804 632 L836 751 L774 751 Z';
@@ -51,7 +53,7 @@ const Television: React.FC<Props> = ({ project, channel, turn, onPrev, onNext })
   const { reducedMotion } = usePerformance();
   const bodyRef = useRef<HTMLDivElement>(null);
   const noiseRef = useRef<HTMLCanvasElement>(null);
-  const aerials = useRef<(SVGGElement | null)[]>([]);
+  const aerials = useRef<(SVGSVGElement | null)[]>([]);
   const first = useRef(true);
   // The picture that's showing: the last one stays up until snow covers it.
   const [picture, setPicture] = useState(project);
@@ -125,16 +127,24 @@ const Television: React.FC<Props> = ({ project, channel, turn, onPrev, onNext })
             <div className="g-tv-glass" aria-hidden="true" />
             <span key={channel} className="g-tv-osd" aria-hidden="true">{project ? `CH ${String(channel).padStart(2, '0')}` : 'CH --'}</span>
           </div>
+          {/* A pale rim round the whole silhouette first, so it stands out from the dark looks too. */}
           <svg className="g-tv-shell" viewBox="0 0 1000 755" aria-hidden="true">
-            {/* A pale rim round the whole silhouette first, so it stands out from the dark looks too. */}
             <g className="g-tv-rim"><path d={FEET} /><path d={HOOD} /><path d={CABINET} /></g>
-            {/* Aerials, each on its own hinge. */}
-            {AERIALS.map(([d, hinge], i) => (
-              <g key={hinge} ref={el => { aerials.current[i] = el; }} style={{ transformOrigin: hinge }}>
-                <path className="g-tv-rim" d={d} />
-                <path d={d} fillRule="evenodd" />
-              </g>
-            ))}
+          </svg>
+          {AERIALS.map(([d, [x, y]], i) => (
+            <svg
+              key={x}
+              ref={el => { aerials.current[i] = el; }}
+              className="g-tv-aerial"
+              viewBox={`${AERIAL_BOX.x} ${AERIAL_BOX.y} ${AERIAL_BOX.w} ${AERIAL_BOX.h}`}
+              style={{ transformOrigin: `${((x - AERIAL_BOX.x) / AERIAL_BOX.w) * 100}% ${((y - AERIAL_BOX.y) / AERIAL_BOX.h) * 100}%` }}
+              aria-hidden="true"
+            >
+              <path className="g-tv-rim" d={d} />
+              <path d={d} fillRule="evenodd" />
+            </svg>
+          ))}
+          <svg className="g-tv-shell" viewBox="0 0 1000 755" aria-hidden="true">
             <path d={HOOD} />
             <path d={FEET} />
             <path fillRule="evenodd" d={`${CABINET} ${SCREEN}`} />

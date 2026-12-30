@@ -68,18 +68,7 @@ html.golden-theme ::selection { background: var(--ink); color: var(--yellow); }
 .g-ink-title { font-family: var(--title); font-weight: 400; }
 .g-ink-plate { font: var(--plate); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
 .g-ink-text { color: transparent; }
-.g-ink-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.g-ink-art text { font: inherit; letter-spacing: inherit; stroke-linejoin: round; }
-.g-ink-rim3 { fill: var(--ink); stroke: var(--ink); stroke-width: 0.44em; }
-.g-ink-rim2 { fill: var(--gold); stroke: var(--gold); stroke-width: 0.36em; }
-.g-ink-depth { fill: var(--ink); stroke: var(--ink); stroke-width: 0.17em; transform: translate(-0.045em, 0.075em); }
-.g-ink-rim1 { fill: var(--ink); stroke: var(--ink); stroke-width: 0.17em; }
-.g-ink-fill { fill: #fff; }
-/* On a name plate: black, a thin white line, then the colour. */
-.g-ink-plate .g-ink-rim3, .g-ink-plate .g-ink-rim2 { display: none; }
-.g-ink-plate .g-ink-depth { stroke-width: 0.3em; transform: translate(-0.03em, 0.05em); }
-.g-ink-plate .g-ink-rim1 { fill: #fff; stroke: #fff; stroke-width: 0.075em; }
-.g-ink-plate .g-ink-fill { fill: var(--accent); }
+.g-ink-art { position: absolute; width: calc(100% + 0.68em); height: calc(100% + 0.68em); pointer-events: none; }
 
 .g-title { position: relative; display: inline-block; transform: rotate(-5deg); transform-origin: 0 100%; z-index: 2; }
 .g-title h2 { font-size: clamp(3.1rem, 5.4vw, 5.2rem); line-height: 1; }
@@ -210,10 +199,7 @@ html.golden-theme ::selection { background: var(--ink); color: var(--yellow); }
 }
 .g-hero-logo { grid-area: logo; position: relative; z-index: 3; margin: 0 -56px 0 -26px; animation: g-slam 0.55s 0.25s both; }
 .g-logo { position: relative; width: min(100%, 83svh); aspect-ratio: 860 / 560; }
-.g-logo > svg:first-child { display: block; width: 100%; height: 100%; overflow: visible; }
-.g-logo text { stroke-linejoin: round; }
-.g-logo-big { font-family: var(--title); font-size: 236px; letter-spacing: -0.012em; }
-.g-logo-small { font-family: var(--title); font-size: 49px; letter-spacing: 0.005em; }
+.g-logo > img { position: absolute; max-width: none; user-select: none; }
 .g-logo-glint { position: absolute; margin: -6.5% 0 0 -5.5%; fill: #fff; stroke: var(--ink); stroke-width: 0.7; transform: scale(0.35); animation: g-glint 3.6s ease-in-out infinite; }
 @keyframes g-glint { 0%, 30%, 100% { transform: scale(0.35) rotate(0); } 12% { transform: scale(1.15) rotate(8deg); } 18% { transform: scale(0.9); } }
 @keyframes g-slam {
@@ -236,7 +222,6 @@ html.golden-theme ::selection { background: var(--ink); color: var(--yellow); }
 .g-portrait-cut { position: absolute; left: -30%; right: -30%; bottom: 0; height: 126%; clip-path: polygon(0 0, 400% 0, 400% 60.3%, 81.25% 60.30%, 80.98% 65.48%, 80.19% 70.58%, 78.87% 75.49%, 77.06% 80.15%, 74.79% 84.47%, 72.10% 88.37%, 69.02% 91.80%, 65.62% 94.68%, 61.96% 96.98%, 58.09% 98.65%, 54.08% 99.66%, 50.00% 100.00%, 45.92% 99.66%, 41.91% 98.65%, 38.04% 96.98%, 34.38% 94.68%, 30.98% 91.80%, 27.90% 88.37%, 25.21% 84.47%, 22.94% 80.15%, 21.13% 75.49%, 19.81% 70.58%, 19.02% 65.48%, 18.75% 60.30%, 0 60.3%); }
 .g-person, .g-ghost { position: absolute; left: 11.5%; bottom: -3%; width: 77%; max-width: none; aspect-ratio: 1; }
 .g-person { z-index: 9; filter: contrast(1.06) saturate(1.08); user-select: none; }
-.g-ghost { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @keyframes g-pop { from { transform: scale(0); } to { transform: none; } }
 
 .g-hero-talk { grid-area: talk; position: relative; z-index: 3; max-width: 610px; margin-top: 42px; animation: g-rise 0.5s 0.55s cubic-bezier(0.2, 1.1, 0.4, 1) both; }
@@ -369,9 +354,10 @@ html.golden-theme ::selection { background: var(--ink); color: var(--yellow); }
   91% { transform: scale(1.03, 0.96); }
   95% { transform: scale(0.995, 1.01); }
 }
-.g-tv-body { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.g-tv-body { position: absolute; inset: 0; transform-origin: 50% 100%; will-change: transform; }
 .g-tv-shell { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: var(--ink); }
-.g-tv-shell .g-tv-rim { fill: none; stroke: var(--cream); stroke-width: 14; stroke-linejoin: round; }
+.g-tv-aerial { position: absolute; left: 28%; top: 0; width: 48%; height: 21.19%; overflow: visible; pointer-events: none; fill: var(--ink); will-change: transform; }
+.g-tv-rim { fill: none; stroke: var(--cream); stroke-width: 14; stroke-linejoin: round; }
 .g-tv-screen { position: absolute; left: 6.2%; top: 24.4%; width: 71.1%; height: 55.6%; overflow: hidden; border-radius: 4% / 6%; background: #16130f; }
 .g-tv-screen img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.01); animation: g-tune 0.6s ease-out; }
 @keyframes g-tune {
