@@ -3,6 +3,7 @@ import { stepEvents } from './spaceEvents';
 import { toScreen } from './space';
 import { F, G, GLOW_STRIDE, OBJ_TEXELS, RAMPS, SHADES, SKY_PALETTE, SOLID_STRIDE, SpaceScene, poseBodies } from './space';
 import { programsReady, startProgram } from '../shaders';
+import { SurfelRuns } from '../surfelRuns';
 
 /**
  * Draws the space scene as pixel art, in three passes (after
@@ -341,7 +342,7 @@ export class SpaceView {
   private solidProg: WebGLProgram;
   private glowProg: WebGLProgram;
   private postProg: WebGLProgram;
-  private solids: { vao: WebGLVertexArrayObject; count: number }[] = [];
+  private solids: { vao: WebGLVertexArrayObject; runs: SurfelRuns }[] = [];
   private glowVao: WebGLVertexArrayObject | null = null;
   private buffers: WebGLBuffer[] = [];
   private objTex: WebGLTexture;
@@ -428,7 +429,7 @@ export class SpaceView {
   /** Adds more of the scene's surfels to it: the ones for further down the page come after the first screen's. */
   addSolid(data: Float32Array) {
     if (!data.length) return;
-    this.solids.push({ vao: this.upload(data, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]), count: data.length / SOLID_STRIDE });
+    this.solids.push({ vao: this.upload(data, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]), runs: new SurfelRuns(data, F.wobble) });
   }
 
   private upload(data: Float32Array, stride: number, layout: [number, number, number][]) {
@@ -499,6 +500,7 @@ export class SpaceView {
     this.nearest();
 
     const f = scene.focal;
+    const eye = { x: fr.viewW / 2 + fr.offX, y: fr.scrollY + fr.viewH / 2 + fr.offY, f, offX: fr.offX, offY: fr.offY, viewW: this.artW * this.pixel, viewH: this.artH * this.pixel };
     const camera = (prog: WebGLProgram) => {
       gl.useProgram(prog);
       gl.uniform3f(this.u(prog, 'u_cam'), fr.viewW / 2 + fr.offX, fr.scrollY + fr.viewH / 2 + fr.offY, f);
@@ -528,9 +530,9 @@ export class SpaceView {
     gl.uniform3f(this.u(this.solidProg, 'u_sun'), scene.sun[0], scene.sun[1], scene.sun[2]);
     gl.uniform1f(this.u(this.solidProg, 'u_sunGain'), light.sun);
     gl.uniform1f(this.u(this.solidProg, 'u_frizz'), light.frizz);
-    for (const { vao, count } of this.solids) {
+    for (const { vao, runs } of this.solids) {
       gl.bindVertexArray(vao);
-      gl.drawArrays(gl.POINTS, 0, count);
+      runs.draw(gl, this.pose, eye);
     }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.glowFbo);

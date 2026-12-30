@@ -154,7 +154,6 @@ export interface Arch { body: number; R: number; opening: V3 }
 
 export interface SkyScene {
   solid: Float32Array;
-  solidCount: number;
   glow: Float32Array;
   glowCount: number;
   bodies: Body[];
@@ -837,7 +836,6 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 1
 
   return {
     solid: B.solid.done(),
-    solidCount: B.solid.length / SOLID_STRIDE,
     glow: B.glow.done(),
     glowCount: B.glow.length / GLOW_STRIDE,
     bodies: B.bodies,

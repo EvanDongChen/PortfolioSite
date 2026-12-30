@@ -279,7 +279,6 @@ export interface Clear { x: number; y: number; w: number; h: number }
 
 export interface HotpotScene {
   solid: Float32Array;
-  solidCount: number;
   glow: Float32Array;
   glowCount: number;
   bodies: Body[];
@@ -843,7 +842,6 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, clear: C
 
   return {
     solid: B.solid.done(),
-    solidCount: B.solid.length / SOLID_STRIDE,
     glow: B.glow.done(),
     glowCount: B.glow.length / GLOW_STRIDE,
     bodies: B.bodies,

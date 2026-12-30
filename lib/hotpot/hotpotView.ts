@@ -3,6 +3,7 @@ import { stepEvents } from './hotpotEvents';
 import { stepSauce } from './hotpotSauce';
 import { BROTH_PALETTE, F, G, PALETTE_SIDE, GLOW_STRIDE, HotpotScene, OBJ_TEXELS, RAMPS, SHADES, SOLID_STRIDE, poseBodies } from './hotpot';
 import { programsReady, startProgram } from '../shaders';
+import { SurfelRuns } from '../surfelRuns';
 
 /**
  * Draws the hot pot as pixel art, in three passes (as the space page does):
@@ -629,6 +630,7 @@ export class HotpotView {
   private glowProg: WebGLProgram;
   private postProg: WebGLProgram;
   private solidVao: WebGLVertexArrayObject | null = null;
+  private solidRuns: SurfelRuns | null = null;
   private glowVao: WebGLVertexArrayObject | null = null;
   private buffers: WebGLBuffer[] = [];
   private objTex: WebGLTexture;
@@ -728,6 +730,7 @@ export class HotpotView {
       return v;
     };
     this.solidVao = vao(scene.solid, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]);
+    this.solidRuns = new SurfelRuns(scene.solid, F.curl | F.curl2 | F.flake | F.ripple | F.slosh, 45);
     this.glowVao = vao(scene.glow, GLOW_STRIDE, [[0, 3, 0], [1, 4, 4], [2, 1, 3], [3, 3, 8]]);
   }
 
@@ -784,6 +787,7 @@ export class HotpotView {
     this.nearest();
 
     const f = scene.focal;
+    const eye = { x: fr.viewW / 2 + fr.offX, y: fr.scrollY + fr.viewH / 2 + fr.offY, f, offX: fr.offX, offY: fr.offY, viewW: this.artW * this.pixel, viewH: this.artH * this.pixel };
     const camera = (prog: WebGLProgram) => {
       gl.useProgram(prog);
       gl.uniform3f(this.u(prog, 'u_cam'), fr.viewW / 2 + fr.offX, fr.scrollY + fr.viewH / 2 + fr.offY, f);
@@ -812,7 +816,7 @@ export class HotpotView {
     camera(this.solidProg);
     gl.uniform3f(this.u(this.solidProg, 'u_light'), LIGHT[0], LIGHT[1], LIGHT[2]);
     gl.bindVertexArray(this.solidVao);
-    gl.drawArrays(gl.POINTS, 0, scene.solidCount);
+    this.solidRuns?.draw(gl, this.pose, eye);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.glowFbo);
     gl.clear(gl.COLOR_BUFFER_BIT);

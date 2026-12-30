@@ -2,6 +2,7 @@ import { stepLife } from './skyLife';
 import { stepEvents } from './skyEvents';
 import { F, G, GLOW_STRIDE, OBJ_TEXELS, RAMPS, SHADES, SKY_BOTTOM, SKY_PALETTE, SKY_TOP, SOLID_STRIDE, SkyScene, poseBodies } from './sky';
 import { programsReady, startProgram } from '../shaders';
+import { SurfelRuns } from '../surfelRuns';
 
 /**
  * Draws the sky islands as pixel art, in the space page's three passes (see
@@ -278,6 +279,7 @@ export class SkyView {
   private glowProg: WebGLProgram;
   private postProg: WebGLProgram;
   private solidVao: WebGLVertexArrayObject | null = null;
+  private solidRuns: SurfelRuns | null = null;
   private glowVao: WebGLVertexArrayObject | null = null;
   private buffers: WebGLBuffer[] = [];
   private objTex: WebGLTexture;
@@ -369,6 +371,7 @@ export class SkyView {
       return v;
     };
     this.solidVao = vao(scene.solid, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]);
+    this.solidRuns = new SurfelRuns(scene.solid, F.wobble | F.trail);
     this.glowVao = vao(scene.glow, GLOW_STRIDE, [[0, 3, 0], [1, 4, 4], [2, 1, 3], [3, 3, 8]]);
   }
 
@@ -423,6 +426,7 @@ export class SkyView {
     this.nearest();
 
     const f = scene.focal;
+    const eye = { x: fr.viewW / 2 + fr.offX, y: fr.scrollY + fr.viewH / 2 + fr.offY, f, offX: fr.offX, offY: fr.offY, viewW: this.artW * this.pixel, viewH: this.artH * this.pixel };
     const camera = (prog: WebGLProgram) => {
       gl.useProgram(prog);
       gl.uniform3f(this.u(prog, 'u_cam'), fr.viewW / 2 + fr.offX, fr.scrollY + fr.viewH / 2 + fr.offY, f);
@@ -452,7 +456,7 @@ export class SkyView {
     gl.uniform3fv(this.u(this.solidProg, 'u_sun'), SUN_DIR);
     gl.uniform1f(this.u(this.solidProg, 'u_sunGain'), light.sun);
     gl.bindVertexArray(this.solidVao);
-    gl.drawArrays(gl.POINTS, 0, scene.solidCount);
+    this.solidRuns?.draw(gl, this.pose, eye);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.glowFbo);
     gl.clear(gl.COLOR_BUFFER_BIT);
