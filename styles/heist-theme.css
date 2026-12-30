@@ -473,27 +473,21 @@ html.heist-theme .hud-btn:nth-of-type(even) { rotate: 3deg; }
 html.heist-theme .hud-btn:hover,
 html.heist-theme .hud-btn[aria-pressed='true'] { color: var(--red); background: var(--white); transform: scale(1.14) rotate(7deg); }
 
-html.heist-theme .theme-switch {
-  --stop: 2.75rem;
-  --gap: 0.75rem;
-  width: calc(var(--stop) + 6px);
-  border: 3px solid var(--white);
-  border-radius: 0;
-  background: var(--ink);
-  box-shadow: 0 0 0 3px var(--ink);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-html.heist-theme .theme-switch-thumb { background: var(--white); border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 10%, 96% 0, 100% 92%, 5% 100%); }
-html.heist-theme .theme-switch-stop { color: var(--white); }
-html.heist-theme .theme-switch-stop:hover { color: var(--cyan); }
-html.heist-theme .theme-switch-stop.is-on { color: var(--red); }
-html.heist-theme .theme-switch-stop:focus-visible { outline: 3px solid var(--yellow); }
-html.heist-theme .theme-switch-label { border: 3px solid var(--ink); border-radius: 0; padding: 0.16em 0.7em 0.24em; font: var(--tall); font-size: 1.1rem; line-height: 1.3; letter-spacing: 0.04em; color: var(--ink); background: var(--white); rotate: -2deg; }
-html.heist-theme .theme-switch-menu { border: 4px solid var(--white); border-radius: 0; background: var(--ink); box-shadow: 0 0 0 4px var(--ink); }
-html.heist-theme .theme-switch-item { border-radius: 0; font: var(--tall); font-size: 1.12rem; line-height: 1.2; letter-spacing: 0.04em; color: var(--white); }
-html.heist-theme .theme-switch-item:hover { background: var(--coal); color: var(--cyan); }
-html.heist-theme .theme-switch-item.is-on { color: var(--red); background: var(--white); }
+html.heist-theme .theme-switch-tag { border: 3px solid var(--ink); border-radius: 0; padding: 0.16em 0.7em 0.24em; font: var(--tall); font-size: 1.1rem; line-height: 1.3; letter-spacing: 0.04em; color: var(--ink); background: var(--white); rotate: -2deg; }
+html.heist-theme .theme-picker { padding: 16px 20px 20px; border: 5px solid var(--white); border-radius: 0; color: var(--white); background: var(--ink); box-shadow: 0 0 0 4px var(--ink), 12px 12px 0 4px var(--red); }
+html.heist-theme .theme-picker h2 { font: var(--tall); font-size: 1.8rem; line-height: 1.2; letter-spacing: 0.03em; }
+html.heist-theme .theme-picker-close { opacity: 1; }
+html.heist-theme .theme-picker-close:hover { color: var(--red); }
+html.heist-theme .theme-card { color: var(--white); rotate: -0.9deg; transition: transform 0.12s steps(3); }
+html.heist-theme .theme-card:nth-child(even) { rotate: 0.8deg; }
+html.heist-theme .theme-card:hover, html.heist-theme .theme-card:focus-visible { transform: scale(1.05) rotate(-1.4deg); z-index: 1; }
+html.heist-theme .theme-card-picture { border: 4px solid var(--white); border-radius: 0; outline: 0; }
+html.heist-theme .theme-card-picture img { transition: none; }
+html.heist-theme .theme-card.is-on .theme-card-picture { border-color: var(--red); }
+html.heist-theme .theme-card:focus-visible .theme-card-picture { outline: 3px solid var(--yellow); outline-offset: 0; }
+html.heist-theme .theme-card-name { width: max-content; max-width: 100%; margin-top: 4px; padding: 0.14em 0.6em 0.2em 0.45em; font: var(--tall); font-size: 1.08rem; line-height: 1.25; letter-spacing: 0.04em; }
+html.heist-theme .theme-card:hover .theme-card-name, html.heist-theme .theme-card:focus-visible .theme-card-name { color: var(--ink); background: var(--white); }
+html.heist-theme .theme-card.is-on .theme-card-name { color: var(--white); background: var(--red); }
 
 html.heist-theme .hud-panel { color: var(--white); background: var(--ink); border: 5px solid var(--white); border-radius: 0; box-shadow: 0 0 0 4px var(--ink), 12px 12px 0 4px var(--red); backdrop-filter: none; rotate: -0.8deg; }
 html.heist-theme .hud-panel :is(p, span, h2, button) { color: var(--white); }
@@ -607,10 +601,10 @@ html.heist-theme .hud-panel button:disabled { opacity: 0.45; background: none; }
 }
 @media (max-width: 599px) {
   .h-wrap { width: calc(100% - 40px); }
-  html.heist-theme .hud-btn, html.heist-theme .theme-switch-compact { right: 8px; }
+  html.heist-theme .hud-btn, html.heist-theme .theme-switch { right: 8px; }
   html.heist-theme .hud-btn { width: 42px; height: 42px; padding: 0; display: grid; place-items: center; }
   html.heist-theme .hud-btn svg { width: 20px; height: 20px; }
-  html.heist-theme .theme-switch-compact .hud-btn { right: auto; }
+  html.heist-theme .theme-switch .hud-btn { right: auto; }
   .h-search input { font-size: 16px; }
   .h-genres { font-size: 0.96rem; gap: 6px; }
   .h-genres button { padding-inline: 0.42em; }

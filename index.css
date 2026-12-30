@@ -52,7 +52,6 @@ html.ui-hidden :is(
   .hud-btn:not(.ui-toggle),
   .hud-panel,
   .theme-switch,
-  .theme-switch-compact,
   .eco-hud
 ) {
   opacity: 0;

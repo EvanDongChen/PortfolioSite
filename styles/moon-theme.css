@@ -388,26 +388,17 @@ html.moon-theme .hud-btn {
 html.moon-theme .hud-btn:hover,
 html.moon-theme .hud-btn[aria-pressed='true'] { color: var(--red); background: #fff; transform: scale(1.12) rotate(-8deg); }
 
-html.moon-theme .theme-switch {
-  --stop: 2.75rem;
-  --gap: 0.75rem;
-  width: calc(var(--stop) + 4px);
-  border: 2px solid #fff;
-  background: var(--ink);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-html.moon-theme .theme-switch-thumb { background: #fff; border: 0; box-shadow: none; }
-html.moon-theme .theme-switch-stop { color: var(--pale); }
-html.moon-theme .theme-switch-stop:hover { color: var(--cyan); }
-html.moon-theme .theme-switch-stop.is-on { color: var(--red); }
-html.moon-theme .theme-switch-stop:focus-visible { outline: 3px solid var(--moon); }
-html.moon-theme .theme-switch-label { border: 0; border-radius: 0; padding: 0.4em 1.5em 0.46em 0.9em; font: var(--heavy); font-size: 1.05rem; line-height: 1; letter-spacing: -0.03em; color: var(--red); background: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 0.7em) 100%, 0 100%); }
-html.moon-theme .theme-switch-menu { border: 2px solid #fff; border-radius: 0; background: var(--ink); box-shadow: none; }
-html.moon-theme .theme-switch-item { border-radius: 0; font: var(--heavy); font-size: 1.1rem; line-height: 1; letter-spacing: -0.03em; color: var(--pale); }
-html.moon-theme .theme-switch-item:hover { color: #fff; background: var(--deep); }
-html.moon-theme .theme-switch-item.is-on { color: var(--red); background: #fff; }
+html.moon-theme .theme-switch-tag { border: 0; border-radius: 0; padding: 0.4em 1.5em 0.46em 0.9em; font: var(--heavy); font-size: 1.05rem; line-height: 1; letter-spacing: -0.03em; color: var(--red); background: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 0.7em) 100%, 0 100%); }
+html.moon-theme .theme-picker { padding: 16px 18px 18px; border: 3px solid #fff; border-radius: 0; color: #fff; background: var(--ink); box-shadow: 8px 8px 0 var(--red); }
+html.moon-theme .theme-picker h2 { font: var(--heavy); font-size: 1.8rem; line-height: 1; letter-spacing: -0.05em; }
+html.moon-theme .theme-picker-close { opacity: 1; }
+html.moon-theme .theme-picker-close:hover { color: var(--red); }
+html.moon-theme .theme-card { color: var(--pale); }
+html.moon-theme .theme-card-picture { border-radius: 0; outline: 0; box-shadow: inset 0 0 0 2px var(--pale); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); background: var(--deep); }
+html.moon-theme .theme-card-name { position: relative; width: max-content; max-width: 100%; padding: 0.24em 1.2em 0.3em 0.4em; font: var(--heavy); font-size: 1.02rem; line-height: 1; letter-spacing: -0.03em; clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 100%, 0 100%); }
+html.moon-theme .theme-card:hover .theme-card-name, html.moon-theme .theme-card:focus-visible .theme-card-name { color: #fff; background: var(--blue); }
+html.moon-theme .theme-card.is-on .theme-card-name { color: var(--red); background: #fff; }
+html.moon-theme .theme-card:focus-visible .theme-card-picture { outline: 3px solid var(--moon); outline-offset: -3px; }
 
 html.moon-theme .hud-panel { color: #fff; background: var(--ink); border: 3px solid #fff; border-radius: 0; box-shadow: 8px 8px 0 var(--red); backdrop-filter: none; }
 html.moon-theme .hud-panel :is(p, span, h2, button) { color: #fff; }
@@ -516,10 +507,10 @@ html.moon-theme .hud-panel button:disabled { opacity: 0.45; background: none; }
 }
 @media (max-width: 599px) {
   .m-wrap { width: calc(100% - 40px); }
-  html.moon-theme .hud-btn, html.moon-theme .theme-switch-compact { right: 7px; }
+  html.moon-theme .hud-btn, html.moon-theme .theme-switch { right: 7px; }
   html.moon-theme .hud-btn { width: 42px; height: 42px; padding: 0; display: grid; place-items: center; }
   html.moon-theme .hud-btn svg { width: 20px; height: 20px; }
-  html.moon-theme .theme-switch-compact .hud-btn { right: auto; }
+  html.moon-theme .theme-switch .hud-btn { right: auto; }
   .m-search input { font-size: 16px; }
   .m-guide li button { grid-template-columns: 46px 74px 1fr; }
   .m-jobs > li { padding-left: 0; }
