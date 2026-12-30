@@ -266,50 +266,77 @@ html.golden-theme ::selection { background: var(--ink); color: var(--yellow); }
 
 .g-listings {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 318px;
+  grid-template-columns: 340px minmax(0, 1fr) 310px;
   grid-template-areas: 'title stage info' 'guide stage info';
   grid-template-rows: auto 1fr;
-  column-gap: 34px;
+  column-gap: 46px;
   min-height: 100vh;
   min-height: 100svh;
   padding: 62px 0 74px;
 }
-.g-listings .g-title { grid-area: title; justify-self: start; margin-bottom: 34px; }
+.g-listings .g-title { grid-area: title; justify-self: start; margin-bottom: 30px; }
 .g-guide { grid-area: guide; position: relative; isolation: isolate; align-self: start; padding: 14px 8px 16px 12px; }
 .g-guide::before { content: ''; position: absolute; z-index: -1; inset: 0 -6px 0 -14px; background: var(--ink); clip-path: polygon(0 1.4%, 97% 0, 100% 99%, 3% 100%); }
 .g-search { display: flex; align-items: center; gap: 8px; margin: 0 6px 8px 0; padding: 5px 10px; color: var(--ink); background: var(--cream); clip-path: polygon(0 0, 100% 8%, 98.5% 100%, 1.5% 92%); }
 .g-search:focus-within { background: #fff; box-shadow: none; outline: 0; }
 .g-search input { width: 100%; background: none; border: 0; outline: 0; font-size: 0.92rem; font-weight: 600; }
 .g-search input::placeholder { color: rgba(13, 11, 10, 0.55); font-weight: 400; }
-.g-guide ul { position: relative; max-height: max(330px, 100svh - 258px); overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--yellow) transparent; padding: 2px 4px 2px 0; }
+/* What sort of thing: tabs that narrow the guide down. */
+.g-genres { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 6px 9px 0; }
+.g-genres button { flex: 1 0 auto; padding: 0.32em 0.5em 0.42em; font: var(--menu); font-size: 0.96rem; line-height: 1.1; white-space: nowrap; color: var(--cream); background: #35302c; clip-path: polygon(3% 0, 100% 7%, 97% 100%, 0 93%); transition: background 0.1s, color 0.1s; }
+.g-genres small { display: none; font-size: 0.82em; opacity: 0.75; }
+.g-genres button:hover { color: var(--ink); background: #fff; }
+.g-genres button[aria-pressed='true'] { color: var(--ink); background: var(--yellow); }
+.g-genres button:disabled { opacity: 0.4; pointer-events: none; }
+.g-genres button:focus-visible { outline-offset: -4px; box-shadow: none; }
+.g-guide ul { position: relative; max-height: max(330px, 100svh - 300px); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--yellow) #35302c; padding: 2px 6px 2px 0; }
 .g-guide li button {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 11px;
   width: 100%;
-  padding: 2px 8px 3px 9px;
-  font: var(--menu);
-  font-size: 1.08rem;
-  line-height: 1.14;
+  padding: 4px 10px 5px 8px;
   text-align: left;
   color: var(--cream);
   transition: transform 0.16s ease-out, color 0.1s;
 }
-.g-guide li button::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--yellow); clip-path: polygon(0 12%, 100% 0, 97.5% 92%, 1.5% 100%); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.18s ease-out; }
-.g-guide li b { flex: none; width: 1.35em; font-weight: 900; color: var(--accent); }
-.g-guide li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.g-guide li button:hover { transform: translateX(6px); color: var(--yellow); }
+.g-guide li button::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--yellow); clip-path: polygon(0 5%, 100% 0, 98.5% 96%, 1% 100%); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.18s ease-out; }
+.g-thumb { position: relative; flex: none; width: 74px; aspect-ratio: 16 / 10; overflow: hidden; background: #35302c; }
+.g-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.2s ease-out; }
+.g-thumb b { position: absolute; left: 0; bottom: 0; padding: 0.1em 0.4em 0.16em 0.3em; font: var(--menu); font-size: 0.8rem; line-height: 1; color: var(--accent); background: var(--ink); }
+.g-row { flex: 1; min-width: 0; }
+.g-row > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-row-title { font: var(--menu); font-size: 1.12rem; line-height: 1.2; }
+.g-row small { font-size: 0.75rem; line-height: 1.35; opacity: 0.78; }
+.g-guide li button:hover { transform: translateX(5px); color: var(--yellow); }
+.g-guide li button:hover img { transform: scale(1.12); }
 .g-guide li button:focus-visible { outline-offset: -4px; box-shadow: none; }
-.g-guide li button.is-on, .g-guide li button.is-on b { color: var(--ink); }
-.g-guide li button.is-on { transform: translateX(4px); }
+.g-guide li button.is-on { transform: translateX(4px); color: var(--ink); }
+.g-guide li button.is-on small { opacity: 0.9; }
 .g-guide li button.is-on::before { transform: none; }
+.g-guide-none { padding: 10px 8px 8px; color: var(--cream); font-size: 0.95rem; }
+.g-guide-none button { font-weight: 700; color: var(--yellow); text-decoration: underline; text-underline-offset: 3px; }
 .g-star { flex: none; width: 0.95em; height: 0.95em; margin-left: auto; background: #ff7a1a; clip-path: polygon(50% 0, 63% 33%, 98% 36%, 71% 59%, 80% 94%, 50% 75%, 20% 94%, 29% 59%, 2% 36%, 37% 33%); }
 .is-on .g-star { animation: g-spin 3s linear infinite; }
 @keyframes g-spin { to { transform: rotate(1turn); } }
 
 .g-stage { grid-area: stage; align-self: center; position: relative; padding-bottom: 46px; }
-.g-stage-tv { width: min(100%, 78svh); margin: 0 auto; }
+.g-stage-tv { position: relative; width: min(100%, 78svh); margin: 0 auto; touch-action: pan-y; }
+/* The arrows that change the channel, standing against the sides of the set. */
+.g-flick { width: 58px; aspect-ratio: 60 / 80; transition: transform 0.18s var(--slam); }
+.g-flick svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.g-flick.is-next svg { transform: scaleX(-1); }
+.g-flick path { fill: var(--yellow); stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; paint-order: stroke; transition: fill 0.1s; }
+.g-flick path:last-child { fill: none; stroke-width: 11; stroke-linecap: square; stroke-linejoin: miter; }
+.g-flick:hover path:first-child { fill: #fff; }
+.g-flick.is-prev:hover { transform: translateX(-7px) scale(1.1); }
+.g-flick.is-next:hover { transform: translateX(7px) scale(1.1); }
+.g-flick:active { transform: scale(0.9); }
+.g-flick:disabled { opacity: 0.35; pointer-events: none; }
+.g-stage-tv .g-flick { position: absolute; top: 45%; z-index: 2; }
+.g-stage-tv .g-flick.is-prev { left: -36px; }
+.g-stage-tv .g-flick.is-next { right: -36px; }
 .g-stage h3 { position: absolute; left: -2%; right: -2%; bottom: 8px; text-align: center; pointer-events: none; }
 .g-stage .g-plate { --plate-max: 3.7rem; animation: g-plate-in 0.42s 0.12s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
 @keyframes g-plate-in { from { opacity: 0; transform: translateX(-46%) rotate(-5deg) scaleX(0.1) skewX(-50deg); } 30% { opacity: 1; } }
@@ -621,8 +648,15 @@ html.golden-theme .hud-panel button:disabled { opacity: 0.45; background: #fff; 
   .g-talk { font-size: 1.12rem; }
   .g-links a { font-size: 1.3rem; }
   .g-hero .g-menu a { font-size: 2.9rem; }
-  .g-listings { grid-template-columns: 370px minmax(0, 1fr) 390px; column-gap: 44px; }
-  .g-guide li button { padding-block: 4px 5px; font-size: 1.32rem; }
+  .g-listings { grid-template-columns: 430px minmax(0, 1fr) 380px; column-gap: 56px; }
+  .g-genres button { font-size: 1.16rem; }
+  .g-genres small { display: inline; }
+  .g-thumb { width: 90px; }
+  .g-row-title { font-size: 1.34rem; }
+  .g-row small { font-size: 0.86rem; }
+  .g-flick { width: 70px; }
+  .g-stage-tv .g-flick.is-prev { left: -44px; }
+  .g-stage-tv .g-flick.is-next { right: -44px; }
   .g-stage .g-plate { --plate-max: 4.6rem; }
   .g-info-text { font-size: 1.12rem; }
   .g-tags li { font-size: 1.1rem; }
@@ -644,13 +678,19 @@ html.golden-theme .hud-panel button:disabled { opacity: 0.45; background: #fff; 
 
 /* --- narrower screens ----------------------------------------------------------------------------------- */
 
+/* Small laptops: the panels give the set some room. */
+@media (min-width: 1240px) and (max-width: 1399px) {
+  .g-listings { grid-template-columns: 306px minmax(0, 1fr) 256px; column-gap: 44px; }
+}
+
 @media (max-width: 1239px) {
   .g-wrap { width: min(1340px, 100% - 176px); }
   .g-header.is-home .g-nav { transform: translateX(-50%); }
   .g-hero { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-areas: 'logo portrait' 'talk portrait'; }
   .g-hero .g-menu { display: none; }
-  .g-listings { grid-template-columns: 280px minmax(0, 1fr); grid-template-areas: 'title stage' 'guide stage' 'guide info'; grid-template-rows: auto auto 1fr; }
+  .g-listings { grid-template-columns: 310px minmax(0, 1fr); grid-template-areas: 'title stage' 'guide stage' 'guide info'; grid-template-rows: auto auto 1fr; }
   .g-guide ul { max-height: 640px; }
+  .g-stage-tv { width: min(100% - 72px, 78svh); }
   .g-info { align-self: start; margin-top: 26px; }
   .g-school { grid-template-columns: 300px minmax(0, 1fr); gap: 64px; }
   .g-grade .g-ink { font-size: 6.2rem; }
@@ -660,6 +700,7 @@ html.golden-theme .hud-panel button:disabled { opacity: 0.45; background: #fff; 
 }
 
 @media (max-width: 939px) {
+  .g-stage-tv { width: min(100%, 78svh); }
   .g-jobs { grid-template-columns: 1fr; gap: 40px; max-width: 600px; }
   .g-jobs > li { margin-top: 0; }
   .g-jobs .g-plate { --plate-max: 2.9rem; }
@@ -668,12 +709,30 @@ html.golden-theme .hud-panel button:disabled { opacity: 0.45; background: #fff; 
   .g-listings { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'stage' 'guide' 'info'; grid-template-rows: none; row-gap: 18px; }
   .g-listings .g-title { margin-bottom: 22px; }
   .g-info { margin-top: 14px; }
-  /* The listing becomes a strip of channels to flick along. */
-  .g-guide { min-width: 0; }
-  .g-guide ul { display: flex; gap: 6px; max-height: none; overflow: auto hidden; padding: 2px 4px 8px 0; }
-  .g-guide li { flex: none; }
-  .g-guide li button { padding: 9px 14px 10px; }
-  .g-guide li button.is-on, .g-guide li button:hover { transform: none; }
+  /* No room for the guide beside the set: arrows and a button under it, and the guide opens over the page. */
+  .g-listings { grid-template-areas: 'title' 'stage' 'remote' 'info'; }
+  .g-remote { grid-area: remote; display: flex; align-items: center; justify-content: center; gap: 12px; width: min(100%, 460px); margin: 6px auto 0; }
+  .g-remote .g-flick { flex: none; width: 48px; }
+  .g-remote-guide { flex: 1; padding: 0.55em 1em 0.65em; text-align: center; line-height: 1.15; color: var(--yellow); background: var(--ink); clip-path: polygon(1.5% 0, 100% 6%, 98.5% 100%, 0 94%); }
+  .g-remote-guide span { display: block; font: var(--menu); font-size: 1.4rem; line-height: 1.1; }
+  .g-remote-guide small { font-size: 0.82rem; color: var(--cream); }
+  .g-guide-sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--cream); background: var(--ink); }
+  .g-guide-sheet[open] { display: flex; flex-direction: column; animation: g-sheet-in 0.28s cubic-bezier(0.2, 1, 0.4, 1); }
+  .g-guide-sheet header { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 8px 16px; }
+  .g-guide-sheet header b { font: 400 2rem/1 var(--title); color: #fff; }
+  .g-guide-sheet header button { position: relative; width: 48px; height: 48px; }
+  .g-guide-sheet header i { position: absolute; left: 9px; top: 21px; width: 30px; height: 6px; background: var(--yellow); transform: rotate(45deg); }
+  .g-guide-sheet header i:last-child { transform: rotate(-45deg); }
+  .g-guide-sheet .g-guide { flex: 1; align-self: stretch; display: flex; flex-direction: column; min-height: 0; padding: 0 8px 0 14px; animation: none; opacity: 1; }
+  .g-guide-sheet .g-guide::before { display: none; }
+  .g-guide-sheet .g-guide ul { flex: 1; min-height: 0; max-height: none; padding-bottom: 24px; }
+  .g-guide-sheet .g-search { padding: 8px 12px; }
+  .g-guide-sheet .g-search input { font-size: 1rem; }
+  .g-guide-sheet .g-genres button { padding-block: 0.6em 0.7em; }
+  .g-guide-sheet .g-thumb { width: 104px; }
+  .g-guide-sheet .g-row-title { font-size: 1.24rem; }
+  .g-guide-sheet .g-row small { font-size: 0.82rem; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .g-guide-sheet li button { padding-block: 6px 7px; }
 }
 
 @media (max-width: 767px) {
@@ -723,6 +782,8 @@ html.golden-theme .hud-panel button:disabled { opacity: 0.45; background: #fff; 
   html.golden-theme .hud-btn svg { width: 20px; height: 20px; }
   html.golden-theme .theme-switch-compact .hud-btn { right: auto; }
 }
+
+@keyframes g-sheet-in { from { transform: translateY(40px); opacity: 0; } }
 
 /* The menu, full screen, on a phone. */
 .g-sheet {
