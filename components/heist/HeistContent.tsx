@@ -11,20 +11,22 @@ import { Contact, Education, Experience, Skills } from './Sections';
 /** With the third eye open the page goes dark, but for what can be pressed. */
 const useThirdEye = () => {
   const [eye, setEye] = useState(false);
+  const [blinks, setBlinks] = useState(0);
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('third-eye', eye);
     return () => root.classList.remove('third-eye');
   }, [eye]);
-  return [eye, useCallback(() => setEye(e => !e), [])] as const;
+  return { eye, blinks, toggle: useCallback(() => { setEye(e => !e); setBlinks(n => n + 1); }, []) };
 };
 
 /** The portfolio, laid out like a heist: red, black and white, all of it cut out with scissors. */
 const HeistContent: React.FC<{ live: boolean }> = ({ live }) => {
-  const [eye, toggleEye] = useThirdEye();
+  const { eye, blinks, toggle } = useThirdEye();
   return (
     <>
-      <HeistHeader eye={eye} onEye={toggleEye} />
+      <HeistHeader eye={eye} onEye={toggle} />
+      {blinks > 0 && <i key={blinks} className="h-blink" aria-hidden="true" />}
       <main>
         <Scene id="home" className="h-section h-home">
           <Backdrop set="home" behind=".h-ink" eye={eye} />

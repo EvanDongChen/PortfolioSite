@@ -11,9 +11,10 @@ interface Props {
 }
 
 /**
- * A section's set (lib/heist/sets.ts). One canvas the size of the window, that
- * stays put while a section taller than that goes by over it, and is drawn only
- * while there's some of it to see.
+ * A section's set (lib/heist/sets.ts), drawn only while there's some of it to
+ * see. With something to be `behind`, its canvas is as tall as the section and
+ * goes with it; without, it's the size of the window and stays put while the
+ * section goes by over it.
  */
 const Backdrop: React.FC<Props> = ({ set, behind, eye }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -70,7 +71,7 @@ const Backdrop: React.FC<Props> = ({ set, behind, eye }) => {
     document.addEventListener('visibilitychange', go);
     return () => { cancelAnimationFrame(raf); seen.disconnect(); resized.disconnect(); document.removeEventListener('visibilitychange', go); };
   }, [set, behind, eye, tier, reducedMotion]);
-  return <span className="h-set" aria-hidden="true"><canvas ref={canvas} /></span>;
+  return <span className="h-set" aria-hidden="true"><canvas ref={canvas} className={behind ? 'is-whole' : undefined} /></span>;
 };
 
 export default React.memo(Backdrop);

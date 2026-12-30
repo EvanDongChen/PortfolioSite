@@ -43,7 +43,8 @@ export const Experience: React.FC = () => (
             <li key={job.company} className={`h-job is-${side}`} style={{ '--i': i } as React.CSSProperties}>
               <span className="h-sender" data-stop="middle" aria-hidden="true"><svg viewBox="0 0 100 100">{PICTURES[i % PICTURES.length]}</svg></span>
               <div className="h-job-head">
-                <h3>{job.role}</h3>
+                {/* Each word whole: “Co-op” would break at its hyphen. */}
+                <h3>{job.role.split(' ').map((word, k) => <React.Fragment key={k}>{k > 0 && ' '}<span>{word}</span></React.Fragment>)}</h3>
                 <p>{job.company}</p>
                 <p className="h-job-dates">{job.period}</p>
               </div>
