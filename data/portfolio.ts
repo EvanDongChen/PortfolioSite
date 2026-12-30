@@ -195,7 +195,14 @@ export const experiences: Experience[] = [
     role: 'Software Engineer Co-op',
     company: 'OSI Maritime Systems, Burnaby, BC',
     period: 'Jan 2026 - Present',
-    description: [],
+    description: [
+      'Owned nightly regression testing in CI, diagnosing failures and extending the Jenkins pipeline.',
+      'Built Python commands, logging, and reporting tools for a pytest-based UI testing framework.',
+      'Designed and delivered a visual test builder in Flask and JavaScript that generates YAML.',
+      'Sped up unit tests and improved reliability with Boost test cases and C++ refactoring.',
+      "Shipped a VS Code extension with autocomplete and outlines for the team's testing language.",
+      'Drove AI-assisted repository sanitization, building a live-sanitizing proxy and CLI commands.',
+    ],
   },
   {
     role: 'Software Developer',
