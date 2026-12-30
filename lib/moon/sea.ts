@@ -364,7 +364,7 @@ export const makeSea = (canvas: HTMLCanvasElement, antialias: boolean) => {
       gl.uniform2f(city.u('u_res'), W, H);
       // Down from over the rooftops to the street, looking up a little more as it goes.
       const sunk = v.depth < 0.5 ? v.depth * 1.12 : 0.56 + (v.depth - 0.5) * 0.88;
-      gl.uniformMatrix4fv(city.u('u_cam'), false, camera(v.w / v.h, 168 - sunk * 154, 0.34 - sunk * 0.36 + v.py * 0.018, v.px * 0.03, cam));
+      gl.uniformMatrix4fv(city.u('u_cam'), false, camera(v.w / v.h, 178 - sunk * 164, 0.235 - sunk * 0.255 + v.py * 0.018, v.px * 0.03, cam));
       gl.bindVertexArray(cityShape);
       gl.drawArrays(gl.TRIANGLES, 0, blocks.count);
 

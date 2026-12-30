@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Scene from '../Scene';
-import { MoonTitle } from './Lettering';
 import MoonHeader from './MoonHeader';
 import MoonHero from './MoonHero';
+import Projects from './Projects';
 import Sea from './Sea';
+import { Contact, Education, Experience, Skills } from './Sections';
 
 /** The hour after midnight, or whenever the moon's pressed, everything turns. */
 const useDarkHour = () => {
@@ -26,11 +27,11 @@ const MoonContent: React.FC<{ live: boolean }> = ({ live }) => {
       <MoonHeader dark={dark} onDark={toggleDark} />
       <main>
         <Scene id="home" className="m-section"><MoonHero live={live} moon={moon} /></Scene>
-        <Scene id="projects" className="m-section"><MoonTitle title="Projects" /></Scene>
-        <Scene id="experience" className="m-section"><MoonTitle title="Experience" /></Scene>
-        <Scene id="education" className="m-section"><MoonTitle title="Education" /></Scene>
-        <Scene id="skills" className="m-section"><MoonTitle title="Skills" /></Scene>
-        <Scene id="contact" className="m-section"><MoonTitle title="Get In Touch" /></Scene>
+        <Scene id="projects" className="m-section"><Projects /></Scene>
+        <Scene id="experience" className="m-section"><Experience /></Scene>
+        <Scene id="education" className="m-section"><Education /></Scene>
+        <Scene id="skills" className="m-section"><Skills /></Scene>
+        <Scene id="contact" className="m-section"><Contact /></Scene>
       </main>
     </>
   );
