@@ -422,7 +422,7 @@ html.golden-theme ::selection { background: var(--ink); color: var(--yellow); }
 
 /* --- experience ---------------------------------------------------------------------------- */
 
-#experience { color: var(--ink); }
+html.golden-theme #experience { color: var(--ink); }
 .g-jobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 34px; margin-top: 62px; }
 .g-jobs > li { --accent: var(--job); margin-top: calc(var(--i) * 34px); }
 .g-dates { display: inline-flex; align-items: center; gap: 0; transform: rotate(-3deg); }
