@@ -68,7 +68,7 @@ Build it in slices, showing Evan early, because a technically complete but empty
 To wire in the page:
 - `contexts/ThemeContext.tsx`: add to `Page` and `setPage`.
 - `index.tsx`: lazy-load the new page. Only the reef loads eagerly.
-- `components/ThemeSwitch.tsx`: a new stop in `PAGES` with a pixel icon in `ICONS`, spaced to the stack.
+- `components/ThemeSwitch.tsx`: a new card in `PAGES` with a pixel icon in `ICONS` and a 480x300 picture in `public/images/themes`.
 - A theme CSS file re-colouring the pixel UI, scoped under the page's root class, hooking the marker classes (`content-card`, `section-title`, `hud-btn`, ...). Pixel frames for it can be generated like `scripts/pond-frames.mjs`.
 - `.claude/skills/pixel-sim/scripts/bench.mjs`: an entry in `SIMS`.
 - `CLAUDE.md`: a section in the code map.

@@ -26,7 +26,7 @@ Scroll through my projects and experience while a whole reef, a pond, a moonlit 
 
 ## Six worlds, one portfolio
 
-The content is the same everywhere: hero, experience, education, skills, projects and contact. Only the world behind it changes, from the buttons at the bottom right. The original aquarium is [archived](#archived-theme-the-aquarium), one click away in the settings panel.
+The content is the same everywhere: hero, experience, education, skills, projects and contact. Only the world behind it changes: the grid button at the bottom right opens a picture of each. The original aquarium is [archived](#archived-theme-the-aquarium), one click away in the settings panel.
 
 <table>
   <tr>
