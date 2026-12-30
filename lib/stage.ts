@@ -1,3 +1,5 @@
+import { heroSlide } from './heroSlide';
+
 /** The window and the page a 3D world's scene is laid out for, and where the hero's words and photo are on it. */
 export interface Layout { w: number; h: number; page: number; hero: { x: number; y: number; w: number; h: number }[] }
 
@@ -16,9 +18,10 @@ const seen = new Map<string, Layout>();
 /** Measures the page a 3D world is on, and remembers it. */
 export const measure = (page: string): Layout => {
   const w = window.innerWidth, h = window.innerHeight;
+  const up = window.scrollY - heroSlide();
   const hero = Array.from(document.querySelectorAll('#home > *'), el => {
     const r = el.getBoundingClientRect();
-    return { x: r.left, y: r.top + window.scrollY, w: r.width, h: r.height };
+    return { x: r.left, y: r.top + up, w: r.width, h: r.height };
   });
   const layout = { w, h, page: Math.max(document.documentElement.scrollHeight, h), hero };
   seen.delete(page);
