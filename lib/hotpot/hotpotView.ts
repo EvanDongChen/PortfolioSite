@@ -2,6 +2,7 @@ import { BUBBLE_GROW, stepLife } from './hotpotLife';
 import { stepEvents } from './hotpotEvents';
 import { stepSauce } from './hotpotSauce';
 import { BROTH_PALETTE, F, G, PALETTE_SIDE, GLOW_STRIDE, HotpotScene, OBJ_TEXELS, RAMPS, SHADES, SOLID_STRIDE, poseBodies } from './hotpot';
+import { programsReady, startProgram } from '../shaders';
 
 /**
  * Draws the hot pot as pixel art, in three passes (as the space page does):
@@ -606,20 +607,6 @@ void main() {
 
 const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
-const compile = (gl: WebGL2RenderingContext, vs: string, fs: string) => {
-  const prog = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'shader');
-    gl.attachShader(prog, sh);
-  }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link');
-  return prog;
-};
-
 /** The lamp overhead: up and to the left, so shadows fall down and to the right. */
 const LIGHT = (() => { const v = [-0.35, -0.5, 1]; const l = Math.hypot(...v); return v.map(x => x / l); })();
 
@@ -664,6 +651,7 @@ export class HotpotView {
   private rippleBuf = new Float32Array(MAX_RIPPLES * 4);
   private bubbleBuf = new Float32Array(MAX_BUBBLES * 4);
   private ringBuf = new Float32Array(MAX_RINGS * 4);
+  private isReady = false;
   private uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
 
   constructor(private canvas: HTMLCanvasElement | OffscreenCanvas, public pixel: number) {
@@ -672,9 +660,9 @@ export class HotpotView {
     this.gl = gl;
     this.floatGlow = !!gl.getExtension('EXT_color_buffer_float');
     this.maxPoint = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1] || 64;
-    this.solidProg = compile(gl, SOLID_VS, SOLID_FS);
-    this.glowProg = compile(gl, GLOW_VS, GLOW_FS);
-    this.postProg = compile(gl, POST_VS, POST_FS);
+    this.solidProg = startProgram(gl, SOLID_VS, SOLID_FS);
+    this.glowProg = startProgram(gl, GLOW_VS, GLOW_FS);
+    this.postProg = startProgram(gl, POST_VS, POST_FS);
 
     this.objTex = gl.createTexture()!;
     this.rampTex = gl.createTexture()!;
@@ -683,13 +671,21 @@ export class HotpotView {
     gl.bindTexture(gl.TEXTURE_2D, this.rampTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, SHADES, RAMPS.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramps);
     this.nearest();
+  }
 
+  /** Whether it can draw yet; throws if its shaders won't compile. */
+  ready() {
+    if (this.isReady) return true;
+    const gl = this.gl;
+    if (!programsReady(gl, [this.solidProg, this.glowProg, this.postProg])) return false;
     gl.useProgram(this.postProg);
     gl.uniform3fv(this.u(this.postProg, 'u_pal'), new Float32Array(BROTH_PALETTE.flatMap(c => hex(c).map(v => v / 255))));
     gl.uniform1fv(this.u(this.postProg, 'u_palSide'), new Float32Array(PALETTE_SIDE));
     gl.uniform1i(this.u(this.postProg, 'u_solid'), 0);
     gl.uniform1i(this.u(this.postProg, 'u_glow'), 1);
     gl.uniform1i(this.u(this.postProg, 'u_ramps'), 2);
+    this.isReady = true;
+    return true;
   }
 
   private u(prog: WebGLProgram, name: string) {

@@ -2,6 +2,7 @@ import { stepAliens } from './spaceAliens';
 import { stepEvents } from './spaceEvents';
 import { toScreen } from './space';
 import { F, G, GLOW_STRIDE, OBJ_TEXELS, RAMPS, SHADES, SKY_PALETTE, SOLID_STRIDE, SpaceScene, poseBodies } from './space';
+import { programsReady, startProgram } from '../shaders';
 
 /**
  * Draws the space scene as pixel art, in three passes (after
@@ -319,20 +320,6 @@ void main() {
 
 const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
-const compile = (gl: WebGL2RenderingContext, vs: string, fs: string) => {
-  const prog = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'shader');
-    gl.attachShader(prog, sh);
-  }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link');
-  return prog;
-};
-
 export interface SpaceFrame {
   /** Viewport size in CSS pixels. */
   viewW: number;
@@ -371,6 +358,7 @@ export class SpaceView {
   private artH = 0;
   private floatGlow: boolean;
   private maxPoint: number;
+  private isReady = false;
   private uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
 
   constructor(private canvas: HTMLCanvasElement | OffscreenCanvas, public pixel: number) {
@@ -379,9 +367,9 @@ export class SpaceView {
     this.gl = gl;
     this.floatGlow = !!gl.getExtension('EXT_color_buffer_float');
     this.maxPoint = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1] || 64;
-    this.solidProg = compile(gl, SOLID_VS, SOLID_FS);
-    this.glowProg = compile(gl, GLOW_VS, GLOW_FS);
-    this.postProg = compile(gl, POST_VS, POST_FS);
+    this.solidProg = startProgram(gl, SOLID_VS, SOLID_FS);
+    this.glowProg = startProgram(gl, GLOW_VS, GLOW_FS);
+    this.postProg = startProgram(gl, POST_VS, POST_FS);
 
     this.objTex = gl.createTexture()!;
     this.rampTex = gl.createTexture()!;
@@ -390,13 +378,21 @@ export class SpaceView {
     gl.bindTexture(gl.TEXTURE_2D, this.rampTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, SHADES, RAMPS.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramps);
     this.nearest();
+  }
 
+  /** Whether it can draw yet; throws if its shaders won't compile. */
+  ready() {
+    if (this.isReady) return true;
+    const gl = this.gl;
+    if (!programsReady(gl, [this.solidProg, this.glowProg, this.postProg])) return false;
     gl.useProgram(this.postProg);
     gl.uniform3fv(this.u(this.postProg, 'u_sky'), new Float32Array(SKY_PALETTE.flatMap(c => hex(c).map(v => v / 255))));
     gl.uniform3fv(this.u(this.postProg, 'u_ink'), hex(SKY_PALETTE[0]).map(v => v / 255));
     gl.uniform1i(this.u(this.postProg, 'u_solid'), 0);
     gl.uniform1i(this.u(this.postProg, 'u_glow'), 1);
     gl.uniform1i(this.u(this.postProg, 'u_ramps'), 2);
+    this.isReady = true;
+    return true;
   }
 
   private u(prog: WebGLProgram, name: string) {

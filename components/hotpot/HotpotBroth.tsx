@@ -178,7 +178,15 @@ const HotpotBroth: React.FC<HotpotBrothProps> = ({ onReady, debug, sauceOpen = f
     let shownShift = NaN;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (!hasScene) return;
+      // The shaders compile while the scene's being built. If they won't, the page does without it.
+      try {
+        if (!hasScene || !view.ready()) return;
+      } catch (err) {
+        if (import.meta.env.DEV) console.error(err);
+        cancelAnimationFrame(raf);
+        readyRef.current();
+        return;
+      }
       const { tier: t, reducedMotion: still, frameRate: fps } = settings.current;
       if (now - lastDraw < 1000 / fps - 2) return;
       const dt = Math.min(0.1, (now - last) / 1000) * speed;
