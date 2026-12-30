@@ -20,7 +20,7 @@ const Dagger: React.FC = () => (
 interface Pinned { project: Project; n: number; way: number }
 /** How crooked each card in turn goes up. */
 const TILTS = [-3.5, 2.6, -5, 3.8, -2.2, 4.6, -4.2];
-/** How many go on hanging under the last; the next one after that is falling. */
+/** How many go on hanging under the last; the next one after that is on its way out. */
 const KEEP = 2;
 /** When the dagger hits, in ms: keep it in step with h-stab. */
 const HIT = 330;
@@ -57,7 +57,7 @@ const Cards: React.FC<Props> = ({ project, turn }) => {
         return (
           <div
             key={card.n}
-            className={`h-card ${age > KEEP ? 'is-falling' : ''} ${card.n ? 'is-thrown' : ''}`}
+            className={`h-card ${age > KEEP ? 'is-leaving' : ''} ${card.n ? 'is-thrown' : ''}`}
             style={{ '--tilt': `${TILTS[card.n % TILTS.length]}deg`, '--age': age, '--way': card.way } as React.CSSProperties}
           >
             <img src={card.project.image} alt="" draggable={false} decoding="sync" />

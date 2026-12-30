@@ -168,7 +168,7 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 .h-pile { position: relative; aspect-ratio: 16 / 9.7; }
 .h-card { position: absolute; inset: 0; padding: 13px; background: var(--white); outline: 4px solid var(--ink); transform: translate(calc(var(--age) * var(--way) * 2.6%), calc(var(--age) * 1.5%)) rotate(calc(var(--tilt) + var(--age) * var(--way) * 3.4deg)); transition: transform 0.3s var(--snap); }
 .h-card img { width: 100%; height: 100%; object-fit: cover; }
-.h-card.is-falling { opacity: 0; }
+.h-card.is-leaving { opacity: 0; transition: transform 0.3s var(--snap), opacity 0.25s; }
 .h-pile.is-empty .h-card { opacity: 0; }
 .h-card-number { position: absolute; left: -14px; top: -16px; padding: 0.06em 0.34em 0.1em; font: var(--tall); font-size: 2.6rem; line-height: 1.1; color: var(--white); background: var(--ink); outline: 4px solid var(--white); transform: rotate(-8deg); }
 .h-card-star { position: absolute; right: -24px; bottom: -20px; width: 78px; height: 78px; background: var(--yellow); clip-path: polygon(50% 0, 62% 34%, 98% 35%, 70% 57%, 80% 91%, 50% 71%, 20% 91%, 30% 57%, 2% 35%, 38% 34%); transform: rotate(12deg); }
@@ -401,7 +401,6 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 
   /* A card thrown at the wall, and the dagger that was in the last one pulled out and put through it. */
   .h-card.is-thrown { animation: h-throw 0.36s cubic-bezier(0.2, 0.75, 0.3, 1) backwards; }
-  .h-card.is-falling { animation: h-fall 0.55s cubic-bezier(0.5, 0, 0.9, 0.6) forwards; opacity: 1; }
   .h-stab.is-thrown .h-dagger:not(.h-dagger-shadow) { animation: h-stab 0.82s both; }
   .h-stab.is-thrown .h-dagger-shadow { animation: h-stab-shadow 0.82s both; }
   .h-stab.is-thrown .h-crack { animation: h-hit 0.55s 0.33s steps(1) both; }
@@ -412,7 +411,6 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
   .h-info-body > .h-cta { animation: h-slam 0.2s 0.42s steps(4) both; }
 }
 @keyframes h-throw { from { transform: translate(calc(var(--way) * 118%), -34%) rotate(calc(var(--way) * 46deg)) scale(1.35); } }
-@keyframes h-fall { to { transform: translate(calc(var(--way) * -12%), 190%) rotate(calc(var(--way) * -38deg)); opacity: 1; } }
 @keyframes h-stab {
   0% { transform: rotate(25deg); animation-timing-function: ease-in; }
   12% { transform: translate(5em, -13em) rotate(31deg); opacity: 1; }
