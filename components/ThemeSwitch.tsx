@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Page, useTheme } from '../contexts/ThemeContext';
+import { Page, preparePage, useTheme } from '../contexts/ThemeContext';
 import './ThemeSwitch.css';
 
 // The pages on the switch; the aquarium is archived, in the settings panel.
@@ -58,6 +58,11 @@ const fetchPictures = () => {
   PAGES.forEach(({ page }) => { new Image().src = picture(page); });
 };
 
+/** Starts a page coming, so there's less left to wait for once it's picked. If it can't yet, the switch itself tries again. */
+const fetchPage = (page: SwitchPage) => { preparePage(page).catch(() => {}); };
+/** How long to rest on a page's picture before it's fetched, so passing over one doesn't count. */
+const REST_MS = 120;
+
 /** Set once the picker's been opened, after which its button needs no introduction. */
 const SEEN = 'theme-picker-seen';
 const seen = () => { try { return localStorage.getItem(SEEN) !== null; } catch { return true; } };
@@ -78,8 +83,12 @@ const ThemeSwitch: React.FC = () => {
   const [isNew, setIsNew] = useState(() => !seen());
   const box = useRef<HTMLDivElement>(null), toggle = useRef<HTMLButtonElement>(null);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
-  const timer = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const timer = useRef(0), resting = useRef(0);
+  useEffect(() => () => { clearTimeout(timer.current); clearTimeout(resting.current); }, []);
+  const rest = (on: SwitchPage | null) => {
+    clearTimeout(resting.current);
+    if (on && on !== page) resting.current = window.setTimeout(() => fetchPage(on), REST_MS);
+  };
 
   const at = PAGES.findIndex(p => p.page === picked);
   const flip = useCallback(() => { fetchPictures(); setOpen(o => !o); }, []);
@@ -119,6 +128,8 @@ const ThemeSwitch: React.FC = () => {
     if (to === page) { close(); return; }
     if (picked !== page) return;
     setPicked(to);
+    rest(null);
+    fetchPage(to);
     // Let the choice be seen, then the page's transition goes out from its picture.
     const at = cards.current[k]?.querySelector('img')?.getBoundingClientRect();
     const origin = at ? { x: at.left + at.width / 2, y: at.top + at.height / 2 } : undefined;
@@ -178,6 +189,9 @@ const ThemeSwitch: React.FC = () => {
                 className={`theme-card is-${p} ${p === picked ? 'is-on' : ''}`}
                 style={{ '--i': k } as React.CSSProperties}
                 onClick={() => pick(p, k)}
+                onPointerEnter={e => { if (e.pointerType === 'mouse') rest(p); }}
+                onPointerLeave={() => rest(null)}
+                onFocus={() => rest(p)}
                 onKeyDown={e => onKeyDown(e, k)}
               >
                 <span className="theme-card-picture"><img src={picture(p)} alt="" width="480" height="300" decoding="async" draggable={false} /></span>

@@ -51,8 +51,8 @@ const LOOKS = ['pond-theme', 'shrine-theme', 'space-theme', 'sky-theme', 'hotpot
 // Switching pages remounts the content, so remember where the reader was.
 let pendingScrollY: number | null = null;
 
-/** The page's code and its lettering, fetched while the transition is covering the screen. */
-const preparePage = async (page: Page) => {
+/** The page's code and its lettering, fetched while the transition is covering the screen, or sooner if it looks like being picked. */
+export const preparePage = async (page: Page) => {
   if (page === 'reef') {
     await loadReef();
     await Promise.all([document.fonts?.load("16px 'Press Start 2P'"), document.fonts?.load("16px 'VT323'")]);
