@@ -22,7 +22,10 @@ from PIL import Image, ImageDraw, ImageFilter
 # light colour and side (-1 lit from the left, 1 from the right), how much of
 # the indoor yellow cast to cool away. Optional: gamma (>1 darkens, for night
 # worlds), shade (a colour its shadows are lit with, and how much) and fade (how
-# much of the foot melts away, where nothing stands in front of it). Keep these in step with the backdrops in lib/portraitScenes.ts.
+# much of the foot melts away, where nothing stands in front of it). Keep these
+# in step with the backdrops in lib/portraitScenes.ts.
+# One with inks (black, colour, white, grey) is printed in just those instead of
+# graded, like a poster, with a strip of the eyes beside it (eyes-<world>.webp).
 WORLDS = {
     'reef':   dict(tie=('#12384b', '#ff7a5a'), tint='#7fd0e0', amt=0.22, rim='#9ff0ff', side=-1, cool=1.0),
     'pond':   dict(tie=('#24452e', '#ff8a6a'), tint='#bfe0a0', amt=0.15, rim='#e8ffd0', side=1, cool=0.6),
@@ -34,6 +37,7 @@ WORLDS = {
     'moon':   dict(tie=('#0a1a86', '#4fe6ff'), tint='#6fb4ff', amt=0.5, rim='#d6f8ff', side=1, cool=1.0, gamma=1.02, shade=('#0a34ff', 0.55), fade=0.26),
     # The full moon's dark hour, when its page turns green.
     'darkhour': dict(tie=('#0c3a24', '#d8f06a'), tint='#a8dc5a', amt=0.55, rim='#f0ffb0', side=1, cool=0.2, gamma=1.08, shade=('#0a6a34', 0.6), fade=0.26),
+    'heist':  dict(tie=('#0c0c0c', '#e60012'), inks=('#09090a', '#e60012', '#ffffff', '#c4c4cb')),
 }
 
 # Framing, in the source photo's pixels: the x to centre on (between the face
@@ -140,6 +144,62 @@ def rim(img, colour, side, strength=0.55, width=10):
     return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGBA')
 
 
+def blurred(x, r):
+    """A Gaussian blur of a 0-1 picture, kept finer than 8 bits: the print's tones are cut from it."""
+    v = np.clip(x, 0, 1) * 65535
+    hi = np.floor(v / 256)
+    soft = lambda c: np.asarray(Image.fromarray(c.astype(np.uint8)).filter(ImageFilter.GaussianBlur(r))).astype(np.float32)
+    return (soft(hi) * 256 + soft(v - hi * 256)) / 65535
+
+
+def screenprint(img, inks, k, pitch=9.5, tones=(0.27, 0.40, 0.62), edge=(7, 13)):
+    """Print it in flat inks at `k` times its size: solid black, solid colour,
+    halftone dots of colour (`pitch` source pixels apart) and white, split at
+    `tones`. White cloth gets its folds in the grey. `edge` is how far a white
+    then a black sticker edge reach past the person."""
+    black, colour, white, grey = (np.array(hexc(c), np.float32) / 255 for c in inks)
+    a = np.asarray(img.resize((round(img.width * k), round(img.height * k)), Image.BICUBIC)).astype(np.float32) / 255
+    al = a[..., 3]
+    lum = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+    # Beyond the person, carry their own tones on, so the cut has no halo.
+    lum = lum * al + (1 - al) * blurred(lum * al, 30 * k) / np.maximum(blurred(al, 30 * k), 0.05)
+    base = blurred(lum, 50 * k)
+    tone = 0.5 + (blurred(lum, 1.1 * k) - base) * 1.7 + (base - 0.45) * 0.85
+    fold = 0.8 + (blurred(lum, 3.2 * k) - blurred(lum, 26 * k)) * 12
+    cloth = np.clip((blurred(lum, 8 * k) - 0.66) / 0.1, 0, 1)
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]].astype(np.float32) * (np.sqrt(0.5) / (pitch * k) * 2 * np.pi)
+    dots = (np.cos(xx + yy) + np.cos(yy - xx)) / 4 + 0.5
+    out = np.ones(a.shape[:2] + (3,), np.float32) * white
+
+    def lay(ink, where, soft):
+        nonlocal out
+        m = np.clip(where / soft + 0.5, 0, 1)[..., None]
+        out = out * (1 - m) + ink * m
+
+    t0, t1, t2 = tones
+    lay(grey, (np.clip((t2 - fold) / (t2 - t1 + 0.1), 0, 1) * cloth - (1 - dots) * 0.96) - 0.02, 0.09)
+    skin = np.where(cloth > 0.5, 1, tone)
+    lay(colour, np.clip((t2 - skin) / (t2 - t1), 0, 1) - (1 - dots) * 0.96 - 0.02, 0.09)
+    lay(colour, t1 - skin, 0.012)
+    lay(black, t0 - np.where(cloth > 0.5, np.minimum(1, tone + 0.05), tone), 0.012)
+
+    shape = np.clip((al - 0.5) / 0.25 + 0.5, 0, 1)
+    if edge:
+        full = Image.fromarray((shape * 255).astype(np.uint8))
+        for reach, ink in zip(edge, (white, black)):
+            # Grown by blurring and cutting low: rounder than a square dilation.
+            grown = np.clip((blurred(np.asarray(full).astype(np.float32) / 255, reach * k * 0.62) - 0.055) / 0.02, 0, 1)
+            m = shape[..., None]
+            out = out * m + ink * (1 - m)
+            shape = np.maximum(shape, grown)
+    return Image.fromarray((np.dstack([np.clip(out, 0, 1), shape]) * 255).astype(np.uint8), 'RGBA')
+
+
+# The eyes, in the source photo's pixels: the middle of the strip, its width and
+# height, and how far the photo turns to level them.
+EYES = dict(at=(566, 456), size=(330, 84), turn=10.5)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--src', required=True)
@@ -164,6 +224,15 @@ def main():
     for name in args.world.split(','):
         o = WORLDS[name]
         p = recolour_tie(person, poly, hexc(o['tie'][0]), hexc(o['tie'][1]))
+        if 'inks' in o:
+            path = os.path.join(args.out, f'person-{name}.webp')
+            screenprint(p, o['inks'], 1280 / p.width).save(path, quality=88, alpha_quality=90, method=6)
+            (x, y), (w, h) = EYES['at'], EYES['size']
+            eyes = cutout(args.src).rotate(EYES['turn'], Image.BICUBIC, center=(x, y)).crop((x - w // 2, y - h // 2, x + w // 2, y + h // 2))
+            strip = os.path.join(args.out, f'eyes-{name}.webp')
+            screenprint(eyes, o['inks'], 1600 / w, pitch=2.9, tones=(0.30, 0.42, 0.62), edge=None).save(strip, quality=84, method=6)
+            print(path, strip)
+            continue
         p = grade(p, hexc(o['tint']), o['amt'], o.get('gamma', 1.0), o['cool'])
         if 'shade' in o:
             p = shade(p, hexc(o['shade'][0]), o['shade'][1])
