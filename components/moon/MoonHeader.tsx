@@ -20,7 +20,7 @@ const Clock: React.FC<Props> = ({ dark, onDark }) => {
       <button type="button" className="m-phase" onClick={onDark} aria-pressed={dark} aria-label="Dark hour" title={dark ? 'End the dark hour' : 'Bring on the dark hour'}>
         <svg viewBox="-24 -24 48 48" aria-hidden="true">
           <circle r="22" className="m-phase-dark" />
-          <path d={dark ? 'M0 -22 A22 22 0 1 1 0 22 A22 22 0 1 1 0 -22 Z' : litPath(phaseShare(now), 22)} className="m-phase-lit" />
+          <path d={litPath(phaseShare(now), 22)} className="m-phase-lit" />
         </svg>
       </button>
       <p className="m-full">{left ? <>Full in <b>{left}</b></> : <b>Full</b>}</p>

@@ -31,7 +31,9 @@ WORLDS = {
     'sky':    dict(tie=('#1e3a6e', '#e0a42c'), tint='#d0def6', amt=0.18, rim='#fff6d8', side=1, cool=1.0),
     'hotpot': dict(tie=('#2a0604', '#ffcc6a'), tint='#ffa070', amt=0.20, rim='#ffcc6a', side=-1, cool=0.0),
     'golden': dict(tie=('#141210', '#ffe01e'), tint='#fff2c0', amt=0.10, rim='#ffffff', side=1, cool=0.9),
-    'moon':   dict(tie=('#0a1a86', '#4fe6ff'), tint='#6fb4ff', amt=0.5, rim='#d6f8ff', side=1, cool=1.0, gamma=1.02, shade=('#0a34ff', 0.62), fade=0.26),
+    'moon':   dict(tie=('#0a1a86', '#4fe6ff'), tint='#6fb4ff', amt=0.5, rim='#d6f8ff', side=1, cool=1.0, gamma=1.02, shade=('#0a34ff', 0.55), fade=0.26),
+    # The full moon's dark hour, when its page turns green.
+    'darkhour': dict(tie=('#0c3a24', '#d8f06a'), tint='#a8dc5a', amt=0.55, rim='#f0ffb0', side=1, cool=0.2, gamma=1.08, shade=('#0a6a34', 0.6), fade=0.26),
 }
 
 # Framing, in the source photo's pixels: the x to centre on (between the face

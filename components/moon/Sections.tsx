@@ -26,7 +26,8 @@ export const Experience: React.FC = () => (
               </svg>
               <p className="m-job-dates"><b>{from}</b><span>to {to}</span></p>
               <div className="m-job">
-                <h3>{job.role}</h3>
+                {/* Each word whole: “Co-op” would break at its hyphen. */}
+                <h3>{job.role.split(' ').map((word, k) => <React.Fragment key={k}>{k > 0 && ' '}<span>{word}</span></React.Fragment>)}</h3>
                 <p className="m-job-company">{job.company}</p>
                 {job.description.length > 0 && <ul>{job.description.map(line => <li key={line}>{line}</li>)}</ul>}
               </div>

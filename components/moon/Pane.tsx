@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { usePerformance } from '../../contexts/PerformanceContext';
-import { ROOM, Shatter, makeShatter } from '../../lib/moon/shatter';
+import { ROOM, Shatter, makeShatter, readyPicture } from '../../lib/moon/shatter';
 import { Project } from '../../types';
 
 /** The backs of the pieces: glass, and the light on it, by night and in the dark hour. */
@@ -39,6 +39,7 @@ const Pane: React.FC<Props> = ({ project, turn }) => {
       canvas.style.inset = `${-ROOM.y * 50}% ${-ROOM.x * 50}%`;
       host.append(canvas);
       glass.current = { canvas, shatter };
+      if (shown.current) readyPicture(shown.current.image);
     };
     const near = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { near.disconnect(); ready(); } }, { rootMargin: '60% 0px' });
     near.observe(host);
@@ -53,26 +54,20 @@ const Pane: React.FC<Props> = ({ project, turn }) => {
   useLayoutEffect(() => {
     const img = picture.current;
     if (!img || !project || project === shown.current) return;
-    const next = new Image();
-    next.src = project.image;
     let gone = false;
-    next.decode().catch(() => undefined).then(() => {
+    const from = shown.current;
+    Promise.all([from && readyPicture(from.image), readyPicture(project.image)]).then(([before, after]) => {
       if (gone) return;
-      const { canvas, shatter } = glass.current ?? {}, from = shown.current;
       shown.current = project;
-      if (!canvas || !shatter || !from || !img.offsetWidth) { img.src = project.image; img.style.opacity = ''; return; }
-      const before = new Image();
-      before.src = from.image;
-      before.decode().catch(() => undefined).then(() => {
-        if (gone) return;
-        canvas.style.opacity = '1';
-        img.style.opacity = '0';
-        img.src = project.image;
-        shatter.go(before, next, img.offsetWidth, img.offsetHeight, way.current, document.documentElement.classList.contains('dark-hour') ? DARK_GLASS : GLASS, () => {
-          img.style.opacity = '';
-          // One more frame with both up, so there's no gap between them.
-          requestAnimationFrame(() => { if (!gone) canvas.style.opacity = '0'; });
-        });
+      const { canvas, shatter } = glass.current ?? {};
+      if (!canvas || !shatter || !before || !after || !img.offsetWidth) { img.src = project.image; img.style.opacity = ''; return; }
+      canvas.style.opacity = '1';
+      img.style.opacity = '0';
+      img.src = project.image;
+      shatter.go(before, after, img.offsetWidth, img.offsetHeight, way.current, document.documentElement.classList.contains('dark-hour') ? DARK_GLASS : GLASS, () => {
+        img.style.opacity = '';
+        // One more frame with both up, so there's no gap between them.
+        requestAnimationFrame(() => { if (!gone) canvas.style.opacity = '0'; });
       });
     });
     return () => { gone = true; };

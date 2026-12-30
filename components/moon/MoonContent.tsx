@@ -26,7 +26,7 @@ const MoonContent: React.FC<{ live: boolean }> = ({ live }) => {
       <Sea moon={moon} dark={dark} />
       <MoonHeader dark={dark} onDark={toggleDark} />
       <main>
-        <Scene id="home" className="m-section"><MoonHero live={live} moon={moon} /></Scene>
+        <Scene id="home" className="m-section"><MoonHero live={live} moon={moon} dark={dark} /></Scene>
         <Scene id="projects" className="m-section"><Projects /></Scene>
         <Scene id="experience" className="m-section"><Experience /></Scene>
         <Scene id="education" className="m-section"><Education /></Scene>

@@ -75,9 +75,9 @@ void main() {
 const FS = `#version 300 es
 precision highp float;
 in vec2 v_uv; in float v_in, v_face, v_new, v_k, v_glint; out vec4 o;
-uniform sampler2D u_old, u_new; uniform float u_crack; uniform vec3 u_glass, u_shine;
+uniform sampler2D u_old, u_new; uniform vec4 u_fit; uniform float u_crack; uniform vec3 u_glass, u_shine;
 void main() {
-  vec3 pic = v_new > 0.5 ? texture(u_new, v_uv).rgb : texture(u_old, v_uv).rgb;
+  vec3 pic = v_new > 0.5 ? texture(u_new, (v_uv - 0.5) * u_fit.zw + 0.5).rgb : texture(u_old, (v_uv - 0.5) * u_fit.xy + 0.5).rgb;
   float loose = smoothstep(0.0, 0.25, v_k);
   pic = mix(pic, pic * mix(vec3(1.0), u_glass * 1.6 + 0.2, 0.55) + u_glass * 0.16, loose);
   vec3 back = mix(u_glass, u_shine, 0.25 + 0.5 * smoothstep(0.2, 0.9, v_uv.y + v_uv.x * 0.4 - 0.2));
@@ -89,18 +89,17 @@ void main() {
   o = vec4(c, 1.0);
 }`;
 
-/** Draws a picture into a canvas the way CSS would to cover it. */
-const cover = (img: HTMLImageElement, w: number, h: number) => {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (ctx && img.naturalWidth) {
-    const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, (w - img.naturalWidth * k) / 2, (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
-  }
-  return canvas;
+// The last few pictures, decoded off the main thread and ready to hand over.
+const ready = new Map<string, Promise<ImageBitmap | null>>();
+const KEEP = 5;
+/** A picture for the glass; null if it can't be had. */
+export const readyPicture = (src: string) => {
+  const was = ready.get(src);
+  const picture = was ?? fetch(src).then(r => r.blob()).then(b => createImageBitmap(b)).catch(() => null);
+  ready.delete(src);
+  ready.set(src, picture);
+  for (const old of ready.keys()) { if (ready.size <= KEEP) break; ready.delete(old); }
+  return picture;
 };
 
 /** The breaking glass, on its own canvas; null without WebGL2. `glass` and `shine` are the backs of the pieces. */
@@ -127,9 +126,14 @@ export const makeShatter = (canvas: HTMLCanvasElement) => {
   let corners = 0, a = 1.6, hit: Point = [0, 0], swirl = 1, at = 0, last = 0, raf = 0, over: (() => void) | null = null;
   let colours: [number[], number[]] = [[0.04, 0.3, 1], [0.6, 0.95, 1]];
 
-  const load = (slot: 0 | 1, img: HTMLImageElement, w: number, h: number) => {
+  /** How much of each picture shows, across and down: the pane's covered the way CSS would. */
+  const fit = [1, 1, 1, 1];
+  const load = (slot: 0 | 1, picture: ImageBitmap) => {
     gl.bindTexture(gl.TEXTURE_2D, pictures[slot]);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cover(img, w, h));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    const wide = a / (picture.width / picture.height);
+    fit[slot * 2] = Math.min(1, wide);
+    fit[slot * 2 + 1] = Math.min(1, 1 / wide);
   };
 
   const draw = () => {
@@ -143,6 +147,7 @@ export const makeShatter = (canvas: HTMLCanvasElement) => {
     gl.uniform1f(u('u_out'), Math.min(1, Math.max(0, (p - 0.05) / 0.5)));
     gl.uniform1f(u('u_back'), Math.min(1, Math.max(0, (p - 0.36) / 0.6)));
     gl.uniform1f(u('u_swirl'), swirl);
+    gl.uniform4f(u('u_fit'), fit[0], fit[1], fit[2], fit[3]);
     // White along the cracks at the blow, and again as they close.
     gl.uniform1f(u('u_crack'), p < 0.2 ? Math.min(1, p / 0.03) : Math.min(1, Math.max(0, (1 - p) / 0.1)));
     gl.uniform3fv(u('u_glass'), colours[0]);
@@ -170,21 +175,26 @@ export const makeShatter = (canvas: HTMLCanvasElement) => {
     raf = requestAnimationFrame(frame);
   };
 
+  // The first drawing is the slow one, so it's got out of the way: a few pieces too small to see.
+  gl.bindBuffer(gl.ARRAY_BUFFER, pieces);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(21), gl.DYNAMIC_DRAW);
+  corners = 3;
+  draw();
+
   return {
     /**
      * Breaks `from`, a pane `w` by `h` CSS pixels, into `to`; `way` is which way
      * it swirls. Asked again before it's done, the pieces stay in the air.
      */
-    go: (from: HTMLImageElement, to: HTMLImageElement, w: number, h: number, way: number, glass: [number[], number[]], done: () => void) => {
+    go: (from: ImageBitmap, to: ImageBitmap, w: number, h: number, way: number, glass: [number[], number[]], done: () => void) => {
       const k = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(w * (1 + ROOM.x) * k), H = Math.round(h * (1 + ROOM.y) * k);
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-      const tw = Math.min(1280, Math.round(w * k)), th = Math.round((tw * h) / w);
-      load(0, from, tw, th);
-      load(1, to, tw, th);
+      a = w / h;
+      load(0, from);
+      load(1, to);
       colours = glass;
       over = done;
       if (raf) { at = Math.min(at, LASTS_MS * 0.34); return; }
-      a = w / h;
       hit = [(Math.random() - 0.5) * a * 0.9, (Math.random() - 0.5) * 0.9];
       swirl = way < 0 ? -1.15 : 1.15;
       const mesh = fracture(a, hit);
@@ -196,7 +206,6 @@ export const makeShatter = (canvas: HTMLCanvasElement) => {
       draw();
       raf = requestAnimationFrame(frame);
     },
-    /** For looking at one moment of it. */
     gone: () => { cancelAnimationFrame(raf); gl.getExtension('WEBGL_lose_context')?.loseContext(); },
   };
 };

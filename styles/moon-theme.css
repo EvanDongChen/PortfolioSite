@@ -138,11 +138,11 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 
 /* --- the opening ---------------------------------------------------------------------------------------- */
 
-/* Laid out in hundredths of the window, whichever way it's shorter. */
-.m-hero { --u: min(1vw, 1.78vh); --u: min(1vw, 1.78svh); position: relative; height: 100vh; height: 100svh; min-height: 560px; max-height: 1300px; overflow: hidden; overflow: clip; }
+/* Laid out in hundredths of the window, whichever way it's shorter, leaving room for the buttons down the right. */
+.m-hero { --u: min((100vw - 90px) / 100, 1.78vh); --u: min((100vw - 90px) / 100, 1.78svh); position: relative; width: calc(100% - 78px); height: 100vh; height: 100svh; min-height: 560px; max-height: 1300px; overflow: hidden; overflow: clip; }
 .m-hero > * { position: absolute; }
 .m-moon { left: 50%; top: calc(var(--u) * 25); width: calc(var(--u) * 42); aspect-ratio: 1; transform: translate(-50%, -50%); }
-.m-name { left: 50%; top: calc(var(--u) * 11.5); width: calc(var(--u) * 94); display: flex; justify-content: space-between; font: var(--heavy); font-size: calc(var(--u) * 16.5); line-height: 0.8; letter-spacing: -0.055em; text-transform: uppercase; transform: translateX(-50%) rotate(-5deg); }
+.m-name { left: 50%; top: calc(var(--u) * 11.5); width: calc(var(--u) * 94); display: flex; justify-content: space-between; font: var(--heavy); font-size: calc(var(--u) * 16.5); line-height: 0.8; letter-spacing: -0.055em; text-transform: uppercase; text-shadow: 0.028em 0.034em 0 var(--blue); transform: translateX(-50%) rotate(-5deg); }
 .m-name span { padding-right: 0.08em; }
 .m-person { left: 50%; bottom: 0; width: calc(var(--u) * 45); max-width: none; transform: translateX(-50%); }
 .m-role { left: calc(50% - var(--u) * 47); top: calc(var(--u) * 29.6); padding: 0.62em 3em 0.62em 1.4em; font: var(--wide); font-size: calc(var(--u) * 1.12); line-height: 1; color: var(--deep); background: #fff; clip-path: polygon(0 0, 100% 0, 95% 100%, 0 100%); transform: rotate(-5deg); }
@@ -168,7 +168,7 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 .m-arcana { display: grid; grid-template-columns: minmax(330px, 450px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: 'title title' 'guide stage' 'guide info'; column-gap: clamp(40px, 5vw, 96px); padding: 104px 0 72px; min-height: 100vh; min-height: 100svh; }
 .m-arcana .m-title { grid-area: title; z-index: 1; }
 
-.m-guide { grid-area: guide; display: flex; flex-direction: column; gap: 10px; min-height: 0; height: min(700px, 100vh - 250px); margin-top: 34px; }
+.m-guide { grid-area: guide; display: flex; flex-direction: column; gap: 10px; height: clamp(520px, 100vh - 250px, 780px); margin-top: 34px; }
 .m-search { display: flex; align-items: center; gap: 0.7em; padding: 0.7em 1.5em 0.7em 1.1em; color: var(--deep); background: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
 .m-search input { flex: 1; min-width: 0; font-size: 0.98rem; color: var(--ink); background: none; border: 0; outline: 0; }
 .m-search input::placeholder { color: #5d6fae; }
@@ -207,7 +207,7 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 .m-diamond b { position: relative; padding-right: 0.12em; }
 .m-guide li button[aria-pressed='true'] .m-diamond::before { background: var(--red); }
 
-.m-stage { grid-area: stage; position: relative; justify-self: center; width: min(100%, 940px, (100vh - 440px) * 1.72); margin: 26px 0 0; padding: 0 6%; perspective: 1500px; touch-action: pan-y; }
+.m-stage { grid-area: stage; position: relative; justify-self: center; width: min(100%, 940px, max(560px, (100vh - 440px) * 1.72)); margin: 26px 0 0; padding: 0 6%; perspective: 1500px; touch-action: pan-y; }
 .m-ring { position: absolute; left: 50%; top: 50%; width: 88%; aspect-ratio: 1; margin: -44% 0 0 -44%; pointer-events: none; }
 .m-ring path { fill: #fff; }
 .m-ring circle { fill: none; stroke: #fff; stroke-width: 0.45; opacity: 0.55; }
@@ -252,6 +252,7 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 .m-job-dates span { font: var(--label); font-size: 1.1rem; letter-spacing: 0; color: var(--cyan); }
 .m-job { margin-top: 20px; padding: 24px 26px 26px 24px; background: color-mix(in srgb, var(--ink) 90%, transparent); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%); }
 .m-job h3 { width: max-content; max-width: calc(100% + 40px); margin-left: -36px; padding: 0.14em 0.8em 0.2em 36px; font: var(--heavy); font-size: 1.9rem; line-height: 0.96; letter-spacing: -0.055em; color: var(--red); background: #fff; clip-path: polygon(0 0, 100% 0, calc(100% - 0.42em) 100%, 0 100%); }
+.m-job h3 span { white-space: nowrap; }
 .m-job-company { margin-top: 14px; font: var(--label); font-size: 1.16rem; line-height: 1.25; color: var(--cyan); }
 .m-job li { position: relative; margin-top: 0.7em; padding-left: 1.5em; font-size: 0.95rem; line-height: 1.55; }
 .m-job li::before { content: ''; position: absolute; left: 0.15em; top: 0.52em; width: 0.52em; height: 0.52em; background: var(--cyan); transform: rotate(45deg); }
@@ -306,6 +307,70 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 .m-line-icon { width: 24px; height: 24px; }
 .m-contact footer { margin-top: 74px; font-size: 0.9rem; color: var(--pale); }
 
+/* --- coming on ------------------------------------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The opening. What's placed with transform is moved with translate and rotate, so the two don't fight. */
+  .m-hero.is-waiting > :not(.m-moon) { opacity: 0; }
+  .m-hero:not(.is-waiting) .m-name span { animation: m-name-in 0.75s var(--swift) both; }
+  .m-hero:not(.is-waiting) .m-name span + span { --from: 70vw; }
+  .m-hero:not(.is-waiting) .m-person { animation: m-surface 1s 0.12s var(--swift) both; }
+  .m-hero:not(.is-waiting) .m-role { animation: m-wipe 0.5s 0.42s var(--swift) both; }
+  .m-hero:not(.is-waiting) .m-talk > * { animation: m-left 0.6s 0.4s var(--swift) both; }
+  .m-hero:not(.is-waiting) .m-talk > :nth-child(1) { animation-delay: 0.52s; }
+  .m-hero:not(.is-waiting) .m-talk > :nth-child(3) { animation-delay: 0.6s; }
+  .m-hero:not(.is-waiting) .m-word { animation: m-right 0.6s calc(0.34s + var(--i) * 0.06s) var(--swift) both; }
+  .m-hero:not(.is-waiting) .m-word i { transition-delay: 0.05s; }
+
+  /* Opacity, not visibility: that's inherited, so it would restyle every letter, and it stops Tab reaching what's further down. */
+  .m-section:not([data-in]) :is(.m-title, .m-guide, .m-stage, .m-info, .m-jobs > li, .m-school-card, .m-school-text, .m-pool, .m-contract) { opacity: 0; }
+  [data-in] .m-title { animation: m-left 0.6s var(--swift) both; }
+  [data-in] .m-title::after { animation: m-draw 0.9s 0.12s var(--swift) both; }
+  [data-in] .m-guide { animation: m-left 0.6s 0.14s var(--swift) both; }
+  [data-in] .m-stage { animation: m-right 0.75s 0.2s var(--swift) both; }
+  [data-in] .m-info { animation: m-rise 0.6s 0.36s var(--swift) both; }
+  .m-info h3 > span { display: inline-block; animation: m-name-in 0.45s var(--swift) both; --from: -90px; }
+  .m-info-body > * { animation: m-left 0.45s 0.05s var(--swift) both; --from: -40px; }
+  .m-info-body > * + * { animation-delay: 0.1s; }
+  [data-in] .m-band { animation: m-band 0.8s var(--swift) both; }
+  [data-in] .m-jobs::before { animation: m-wipe 0.9s 0.2s cubic-bezier(0.5, 0, 0.1, 1) both; }
+  [data-in] .m-jobs > li { animation: m-rise 0.65s calc(0.3s + var(--i) * 0.13s) var(--swift) both; }
+  [data-in] .m-job-moon { animation: m-pop 0.6s calc(0.4s + var(--i) * 0.13s) var(--swift) both; }
+  [data-in] .m-scholar { animation: m-flip 1s 0.15s var(--swift) both; }
+  [data-in] .m-grade { animation: m-slam 0.45s 0.75s cubic-bezier(0.3, 0, 0.2, 1) both; }
+  [data-in] .m-school-text { animation: m-right 0.7s 0.3s var(--swift) both; }
+  [data-in] .m-pool { animation: m-pop 0.8s 0.12s var(--swift) both; }
+  [data-in] .m-pool-right { animation-delay: 0.26s; }
+  [data-in] .m-pool li { animation: m-rise 0.5s calc(0.4s + var(--i) * 0.03s) var(--swift) both; --from: 26px; }
+  [data-in] .m-contract { animation: m-surface 0.9s 0.05s var(--swift) both; }
+
+  /* And what keeps moving while it's on. */
+  [data-in] .m-ring { animation: m-wheel 90s linear infinite; }
+  [data-in] .m-card { animation: m-float 7s ease-in-out infinite; }
+  [data-in] .m-rings i { animation: m-swell 7s ease-in-out infinite; }
+  [data-in] .m-rings i:nth-child(2) { animation-delay: -1.6s; }
+  [data-in] .m-rings i:nth-child(3) { animation-delay: -3.1s; }
+  [data-in] .m-rings i:nth-child(4) { animation-delay: -4.9s; }
+}
+.m-person { translate: calc(var(--lx, 0) * -14px) calc(var(--ly, 0) * -5px + 5px); }
+.m-person-dark { opacity: 0; transition: opacity 1.2s; }
+.dark-hour .m-person-dark { opacity: 1; }
+.m-name { translate: calc(var(--lx, 0) * 12px) calc(var(--ly, 0) * 4px); }
+@keyframes m-name-in { from { opacity: 0; transform: translateX(var(--from, -70vw)) skewX(-30deg); } }
+@keyframes m-surface { from { opacity: 0; translate: 0 22%; } }
+@keyframes m-left { from { opacity: 0; translate: var(--from, -34vw) 0; } }
+@keyframes m-right { from { opacity: 0; translate: 34vw 0; } }
+@keyframes m-rise { from { opacity: 0; translate: 0 var(--from, 90px); } }
+@keyframes m-wipe { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px 0 -10px 0); } }
+@keyframes m-draw { from { translate: -100% 0; } }
+@keyframes m-band { from { translate: -110vw 0; } }
+@keyframes m-pop { from { opacity: 0; scale: 0.3; } }
+@keyframes m-flip { from { transform: rotate(-30deg) rotateY(-540deg) scale(0.5); } }
+@keyframes m-slam { from { opacity: 0; scale: 2.6; } }
+@keyframes m-wheel { to { rotate: 360deg; } }
+@keyframes m-float { 50% { translate: 0 -9px; } }
+@keyframes m-swell { 50% { scale: 1.035; } }
+
 /* --- the site's shared buttons and panels ------------------------------------------------------------------- */
 
 html.moon-theme .hud-btn {
@@ -350,3 +415,123 @@ html.moon-theme .hud-panel button { border: 2px solid #fff; border-radius: 0; ba
 html.moon-theme .hud-panel button:hover { background: var(--deep); }
 html.moon-theme .hud-panel button[aria-pressed='true'] { background: #fff; color: var(--red); }
 html.moon-theme .hud-panel button:disabled { opacity: 0.45; background: none; }
+
+/* --- a window between a laptop's and a tablet's ------------------------------------------------------------- */
+
+@media (max-width: 1239px) {
+  .m-wrap { width: min(1540px, 100% - 170px); }
+  .m-info-body { grid-template-columns: 1fr; padding-right: 34px; }
+}
+@media (max-width: 1099px) {
+  /* The jobs one under another, their line running down beside them. */
+  .m-jobs { grid-template-columns: 1fr; gap: 44px; }
+  .m-jobs::before { left: 32px; top: 0; width: 4px; height: 100%; transform: none; }
+  .m-jobs > li { margin-top: 0; padding-left: 92px; }
+  .m-job-moon { position: absolute; left: 0; top: -14px; }
+  .m-job-dates { position: static; transform: none; }
+  .m-job { margin-top: 12px; }
+  .m-band { height: 46%; }
+}
+
+/* --- narrow: a column, with the guide over the page ------------------------------------------------------------ */
+
+@media (max-width: 939px) {
+  .m-wrap { width: calc(100% - 96px); }
+  .m-nav { padding-right: 46px; font-size: 1rem; }
+  .m-nav a:not(.m-mark) { display: none; }
+  .m-clock { padding: 7px 66px 10px 46px; }
+  .m-clock::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 28px 100%); }
+  .m-date { font-size: 1.35rem; }
+  .m-time { font-size: 0.78rem; margin-top: 3px; }
+  .m-phase { width: 38px; height: 38px; }
+  .m-full { display: none; }
+  .m-burger { position: absolute; right: 8px; top: 3px; z-index: 1; display: grid; gap: 6px; place-content: center; width: 50px; height: 50px; }
+  .m-burger i { width: 28px; height: 4px; background: #fff; transform: skewX(-24deg); transition: transform 0.25s var(--swift), opacity 0.15s; }
+  .m-burger.is-open i:nth-child(1) { transform: translateY(10px) rotate(45deg); }
+  .m-burger.is-open i:nth-child(2) { opacity: 0; }
+  .m-burger.is-open i:nth-child(3) { transform: translateY(-10px) rotate(-45deg); }
+  .m-sheet .m-menu { font-size: min(13vw, 9.4svh); gap: 0.16em; margin-left: 2vw; }
+
+  .m-hero { --u: 1vw; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; align-items: start; height: auto; max-height: none; padding: 66px 24px 60px; }
+  .m-hero > * { position: relative; left: auto; right: auto; top: auto; bottom: auto; }
+  .m-moon { position: absolute; left: 50%; top: 84vw; width: 82vw; }
+  .m-name { width: 100%; flex-wrap: wrap; font-size: min(30vw, 270px); line-height: 0.76; transform: rotate(-5deg); }
+  .m-name span + span { margin-left: auto; }
+  .m-person { justify-self: center; width: min(100vw, 720px); max-width: none; margin: -13vw -24px 0; transform: none; }
+  .m-role { margin: -17vw 0 0 -24px; padding-left: 24px; font-size: clamp(0.72rem, 3vw, 1.3rem); }
+  .m-talk { width: 100%; max-width: 640px; margin-top: 34px; }
+  .m-talk-name { font-size: 1.7rem; }
+  .m-talk-text { font-size: 1rem; }
+  .m-links { font-size: 1.12rem; }
+  .m-hero-menu { display: none; }
+
+  .m-title { font-size: clamp(3.6rem, 15.5vw, 8rem); }
+  .m-arcana { display: block; padding: 96px 0 70px; }
+  .m-stage { width: 100%; margin: 58px auto 0; padding: 0 10px; }
+  .m-ring { width: 118%; margin: -59% 0 0 -59%; }
+  .m-remote { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; margin-top: 34px; }
+  .m-remote .m-step { position: static; width: 58px; height: 62px; margin: 0; padding: 12px; background: var(--ink); }
+  .m-remote-guide { flex: 1; color: var(--red); background: #fff; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .m-remote-guide span { display: block; font: var(--heavy); font-size: 1.35rem; line-height: 1.1; letter-spacing: -0.045em; word-spacing: 0.14em; }
+  .m-remote-guide small { font-size: 0.8rem; color: var(--ink); }
+  .m-info { margin-top: 30px; }
+  .m-info h3 { width: auto; font-size: clamp(2.1rem, 9vw, 4rem); }
+  .m-info-body { padding: 32px 26px 28px 20px; }
+
+  .m-guide-sheet { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 14px 18px 0; color: #fff; background: var(--deep); }
+  .m-guide-sheet[open] { display: flex; flex-direction: column; animation: m-sheet-in 0.4s var(--swift); }
+  .m-guide-sheet header { display: flex; align-items: center; justify-content: space-between; font: var(--heavy); font-size: 2rem; letter-spacing: -0.055em; word-spacing: 0.14em; }
+  .m-guide-sheet header button { position: relative; width: 48px; height: 48px; }
+  .m-guide-sheet header i { position: absolute; left: 8px; top: 22px; width: 32px; height: 5px; background: #fff; transform: rotate(45deg); }
+  .m-guide-sheet header i + i { transform: rotate(-45deg); }
+  .m-guide-sheet .m-guide { flex: 1; align-self: stretch; height: auto; margin-top: 8px; }
+  .m-guide-sheet { overflow: hidden; }
+
+  .m-calendar { padding: 96px 0 70px; }
+  .m-band { top: 0; height: 100%; left: 0; right: 0; transform: none; opacity: 0.5; clip-path: polygon(0 120px, 100% 0, 100% 100%, 0 calc(100% - 60px)); }
+  .m-school { display: block; min-height: 0; padding: 96px 0 90px; }
+  .m-school-card { width: min(300px, 62vw); margin: 84px auto 0; left: -8%; }
+  .m-school-card .m-ring { width: 168%; margin: -84% 0 0 -84%; }
+  .m-grade { right: -34%; }
+  .m-grade b { font-size: min(9.5rem, 30vw); }
+  .m-school-text { margin-top: 84px; }
+  .m-degree { font-size: 0.92rem; }
+  .m-skills { min-height: 0; padding: 96px 0 90px; }
+  .m-pools { flex-direction: column; align-items: center; margin-top: 54px; }
+  .m-pool { width: min(560px, 100%); }
+  .m-pool-right { margin: -7% 0 0; }
+  .m-pool ul { width: 84%; font-size: clamp(1.12rem, 4.7vw, 2.2rem); }
+  .m-pool h3 { font-size: clamp(1.7rem, 7vw, 3rem); }
+}
+@media (min-width: 600px) and (max-width: 939px) {
+  /* Clear of the buttons down the right. */
+  .m-wrap { width: calc(100% - 128px); margin-left: 28px; }
+  .m-person { width: 72vw; margin-top: -10vw; }
+  .m-moon { top: 66vw; width: 62vw; }
+  .m-role { margin-top: -9vw; }
+}
+@media (max-width: 599px) {
+  .m-wrap { width: calc(100% - 40px); }
+  html.moon-theme .hud-btn, html.moon-theme .theme-switch-compact { right: 7px; }
+  html.moon-theme .hud-btn { width: 42px; height: 42px; padding: 0; display: grid; place-items: center; }
+  html.moon-theme .hud-btn svg { width: 20px; height: 20px; }
+  html.moon-theme .theme-switch-compact .hud-btn { right: auto; }
+  .m-search input { font-size: 16px; }
+  .m-guide li button { grid-template-columns: 46px 74px 1fr; }
+  .m-jobs > li { padding-left: 0; }
+  .m-jobs::before { left: 24px; }
+  .m-job-moon { width: 50px; height: 50px; top: -8px; }
+  .m-job-dates { padding-left: 62px; font-size: 1.75rem; }
+  .m-job { margin-top: 20px; padding: 22px 22px 26px 18px; }
+  .m-job h3 { margin-left: -28px; padding-left: 28px; font-size: 1.7rem; max-width: calc(100% + 40px); }
+  .m-contact { padding: 100px 0 40px; }
+  .m-contract { padding: 40px 28px 44px; transform: rotate(-1.4deg); }
+  .m-contract h2 { font-size: 22vw; }
+  .m-contract > p { font-size: 1.1rem; }
+  .m-lines a { grid-template-columns: 30px 1fr; }
+  .m-lines small { grid-column: 1 / -1; font-size: 0.86rem; }
+  .m-lines b { font-size: min(1.4rem, 4.9vw); white-space: nowrap; }
+  .m-genres { font-size: 0.9rem; }
+  .m-genres button { padding-inline: 0.72em 0.8em; }
+  .m-grade { right: -26%; }
+}

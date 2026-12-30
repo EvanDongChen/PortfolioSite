@@ -1,5 +1,4 @@
-import React, { useEffect, useRef } from 'react';
-import { usePerformance } from '../../contexts/PerformanceContext';
+import React, { useRef } from 'react';
 import { GENRES, numberOf, useMedia, useProjectBrowser, useProjectSheet } from '../../lib/projectBrowser';
 import { getProjectLinkLabel } from '../../lib/projectLink';
 import { Project } from '../../types';
@@ -7,6 +6,7 @@ import { CodeIcon, ExternalLinkIcon } from '../Icons';
 import { MoonTitle, StarRing } from './Lettering';
 import Links, { Diamond } from './Links';
 import Pane from './Pane';
+import { useLean } from './useLean';
 
 /** Screens too narrow for the guide to stand beside the card: it opens over the page instead. */
 const NARROW = '(max-width: 939px)';
@@ -24,33 +24,6 @@ const Step: React.FC<{ way: 1 | -1; to?: Project; onStep: () => void }> = ({ way
   </button>
 );
 
-/** Leans the card towards the cursor, while it's anywhere near. */
-const useLean = (card: React.RefObject<HTMLElement | null>) => {
-  const { reducedMotion } = usePerformance();
-  useEffect(() => {
-    const el = card.current;
-    if (!el || reducedMotion) return;
-    let raf = 0, x = 0, y = 0, tx = 0, ty = 0;
-    const frame = () => {
-      x += (tx - x) * 0.1;
-      y += (ty - y) * 0.1;
-      el.style.setProperty('--lx', x.toFixed(4));
-      el.style.setProperty('--ly', y.toFixed(4));
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.002 ? requestAnimationFrame(frame) : 0;
-    };
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
-      const box = el.parentElement?.getBoundingClientRect();
-      if (!box || box.bottom < 0 || box.top > window.innerHeight) return;
-      tx = Math.max(-1, Math.min(1, ((e.clientX - box.left) / box.width) * 2 - 1));
-      ty = Math.max(-1, Math.min(1, ((e.clientY - box.top) / box.height) * 2 - 1));
-      if (!raf) raf = requestAnimationFrame(frame);
-    };
-    window.addEventListener('pointermove', onMove, { passive: true });
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMove); };
-  }, [card, reducedMotion]);
-};
-
 /**
  * The projects as the major arcana: a guide to pick from, one big card, and
  * what's to know about it. Choosing another breaks the glass in the card, which
@@ -63,7 +36,7 @@ const Projects: React.FC = () => {
   const { on, showing, at, turn, before, after, pick, prev, next, swipe, genre, searchTerm, setSearchTerm } = browser;
   const narrow = useMedia(NARROW);
   const { sheet, open, setOpen } = useProjectSheet(narrow);
-  useLean(card);
+  useLean(card, 'parent');
 
   const label = showing ? getProjectLinkLabel(showing) : '';
   const LinkIcon = label === 'View Code' ? CodeIcon : ExternalLinkIcon;

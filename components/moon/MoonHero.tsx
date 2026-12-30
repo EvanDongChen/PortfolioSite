@@ -1,25 +1,34 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { NAV, goTo } from '../../lib/sections';
 import { GitHubIcon, LinkedInIcon, MailIcon } from '../Icons';
 import { Word } from './Lettering';
+import { useLean } from './useLean';
 
-export const PERSON = `${import.meta.env.BASE_URL}images/portraits/person-moon.webp`;
+const portrait = (world: string) => `${import.meta.env.BASE_URL}images/portraits/person-${world}.webp`;
+export const PERSON = portrait('moon');
 const MENU = NAV.filter(n => n.id !== 'home');
 
 interface Props {
   live: boolean;
   /** What the sea draws its moon behind. */
   moon: React.RefObject<HTMLDivElement | null>;
+  dark: boolean;
 }
 
 /** The opening: Evan under a full moon, the name either side, and the menu. It comes on once `live`. */
-const MoonHero: React.FC<Props> = ({ live, moon }) => {
+const MoonHero: React.FC<Props> = ({ live, moon, dark }) => {
   const [at, setAt] = useState(0);
+  const hero = useRef<HTMLDivElement>(null);
+  // Fetched the first time it's wanted, and kept, to fade between.
+  const [everDark, setEverDark] = useState(dark);
+  if (dark && !everDark) setEverDark(true);
+  useLean(hero);
   return (
-    <div className={`ui-content m-hero ${live ? '' : 'is-waiting'}`}>
+    <div ref={hero} className={`ui-content m-hero ${live ? '' : 'is-waiting'}`}>
       <h1 className="m-name"><span>Evan</span> <span>Chen</span></h1>
       <div ref={moon} className="m-moon" aria-hidden="true" />
       <img className="m-person" src={PERSON} alt="Evan Chen" draggable={false} fetchPriority="high" />
+      {everDark && <img className="m-person m-person-dark" src={portrait('darkhour')} alt="" draggable={false} />}
       <p className="m-role"><span>Computer Science Student &amp; Developer</span></p>
 
       <div className="m-talk">
