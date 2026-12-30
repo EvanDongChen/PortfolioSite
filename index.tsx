@@ -10,7 +10,7 @@ import './index.css';
 initAnalytics();
 
 // The reef is bundled with the entry; every other page's code is fetched when it's
-// needed (the first visit opens on a world picked at random, see ThemeContext).
+// needed (a visit opens on deep space, see ThemeContext).
 const App = lazy(loadAquarium);
 const PondApp = lazy(loadPond);
 const ShrineApp = lazy(loadShrine);

@@ -34,10 +34,8 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-/** The worlds a visit can open on; the archived aquarium is left out. */
-const WORLDS: Page[] = ['reef', 'pond', 'shrine', 'space', 'sky', 'hotpot', 'golden'];
-/** Each visit opens on a world picked at random; the switch moves between them as before. */
-const firstPage: Page = WORLDS[Math.floor(Math.random() * WORLDS.length)];
+/** The world every visit opens on; index.html preloads its lettering, so change that along with it. */
+const firstPage = 'space' as Page;
 // The 3D worlds build their scene before they can draw, so a visit that opens on one starts covered;
 // the golden channel starts covered so that its iris can open on it.
 if (firstPage === 'space' || firstPage === 'sky' || firstPage === 'hotpot' || firstPage === 'golden') coverFirstLoad(firstPage);
@@ -48,7 +46,9 @@ let pendingScrollY: number | null = null;
 
 /** The page's code and its lettering, fetched while the transition is covering the screen. */
 const preparePage = async (page: Page) => {
-  if (page === 'pond') {
+  if (page === 'reef') {
+    await Promise.all([document.fonts?.load("16px 'Press Start 2P'"), document.fonts?.load("16px 'VT323'")]);
+  } else if (page === 'pond') {
     await loadPond();
     await Promise.all([document.fonts?.load("16px 'Pond Display'"), document.fonts?.load("16px 'Pond Label'")]);
   } else if (page === 'shrine') {

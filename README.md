@@ -30,12 +30,12 @@ The content is the same everywhere: hero, experience, education, skills, project
 
 <table>
   <tr>
-    <td width="33%" align="center"><img src="docs/media/reef.png" alt="The pixel reef theme"><br><b>The reef</b> (default)<br><sub>A dive log over a coral reef</sub></td>
+    <td width="33%" align="center"><img src="docs/media/reef.png" alt="The pixel reef theme"><br><b>The reef</b><br><sub>A dive log over a coral reef</sub></td>
     <td width="33%" align="center"><img src="docs/media/pond.png" alt="The pixel pond theme"><br><b>The pond</b><br><sub>Field notes over a lily pond</sub></td>
     <td width="33%" align="center"><img src="docs/media/shrine.png" alt="The shrine forest theme"><br><b>The shrine forest</b><br><sub>Ema plaques in a lantern-lit forest</sub></td>
   </tr>
   <tr>
-    <td width="33%" align="center"><img src="docs/media/space.png" alt="The deep space theme"><br><b>Deep space</b><br><sub>A flight log through the outer system</sub></td>
+    <td width="33%" align="center"><img src="docs/media/space.png" alt="The deep space theme"><br><b>Deep space</b> (default)<br><sub>A flight log through the outer system</sub></td>
     <td width="33%" align="center"><img src="docs/media/sky.png" alt="The sky islands theme"><br><b>The sky islands</b><br><sub>A traveller's journal above the clouds</sub></td>
     <td width="33%" align="center"><img src="docs/media/hotpot.png" alt="The hot pot theme"><br><b>The hot pot</b><br><sub>A menu over a bubbling pot</sub></td>
   </tr>
