@@ -5,7 +5,8 @@
 
    Lettering: headings and menus are ransom notes (lib/heist/letters.ts),
    cut from Alfa Slab One, Anton and Inter Tight Black; Anton does the labels.
-   What moves does it in few drawings, like a cartoon: steps(), not glides. */
+   What moves is quick and smooth, by transform and opacity alone: the graphics
+   card does those by itself, however busy the page is. */
 
 @font-face {
   font-family: 'Heist Slab';
@@ -125,7 +126,7 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 .h-word:nth-child(5n + 4) { --tilt: 1.5deg; margin-left: 1.3em; }
 .h-word:nth-child(5n + 5) { --tilt: -3deg; margin-left: 0.4em; }
 .h-word.is-on { --big: 1.2; z-index: 1; }
-.h-shard { position: absolute; inset: -0.2em -0.85em -0.24em -0.75em; transform: scale(0.2, 0); transform-origin: 20% 60%; transition: transform 0.14s steps(3); }
+.h-shard { position: absolute; inset: -0.2em -0.85em -0.24em -0.75em; transform: scale(0.2, 0); transform-origin: 20% 60%; transition: transform 0.22s var(--snap); }
 .h-shard:nth-child(1) { background: var(--cyan); clip-path: polygon(0 62%, 30% 12%, 100% 16%, 82% 52%, 97% 82%, 40% 74%, 22% 100%); }
 .h-shard:nth-child(2) { background: var(--ink); clip-path: polygon(3% 34%, 60% 14%, 97% 26%, 88% 86%, 30% 90%, 6% 84%); }
 .h-shard:nth-child(3) { background: var(--red); clip-path: polygon(8% 52%, 56% 26%, 90% 30%, 82% 76%, 34% 80%, 12% 76%); }
@@ -184,7 +185,7 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 .h-dg-edge { fill: var(--ink); stroke: var(--white); stroke-width: 5; paint-order: stroke; }
 .h-dg-light { fill: #f4f4f6; } .h-dg-shade { fill: #9a9aa4; } .h-dg-red { fill: var(--red); } .h-dg-gold { fill: var(--yellow); }
 
-.h-step { position: absolute; top: 50%; z-index: 2; width: 86px; height: 120px; margin-top: -50px; padding: 8px; transition: transform 0.14s steps(3); }
+.h-step { position: absolute; top: 50%; z-index: 2; width: 86px; height: 120px; margin-top: -50px; padding: 8px; transition: transform 0.22s var(--snap); }
 .h-step svg { width: 100%; height: 100%; overflow: visible; }
 .h-step path { fill: var(--white); stroke: var(--ink); stroke-width: 9; paint-order: stroke; stroke-linejoin: miter; }
 .h-step.is-prev { left: -104px; transform: scaleX(-1); }
@@ -202,7 +203,7 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 .h-tags { display: flex; flex-wrap: wrap; gap: 7px 8px; margin: 14px 0 0; }
 .h-tags li { padding: 0.14em 0.62em 0.18em; font: var(--tall); font-size: 0.98rem; line-height: 1.3; letter-spacing: 0.035em; color: var(--ink); background: var(--white); }
 .h-tags li:nth-child(3n + 1) { transform: rotate(-1.5deg); } .h-tags li:nth-child(3n + 2) { transform: rotate(1deg); } .h-tags li:nth-child(4n + 3) { color: var(--white); background: var(--red); }
-.h-cta { position: absolute; right: 26px; bottom: -36px; display: inline-flex; align-items: center; gap: 0.4em; padding: 0.24em 0.95em 0.3em 0.75em; font: var(--tall); font-size: 1.9rem; line-height: 1.25; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink); isolation: isolate; transform: rotate(-3deg); transition: transform 0.14s steps(3); }
+.h-cta { position: absolute; right: 26px; bottom: -36px; display: inline-flex; align-items: center; gap: 0.4em; padding: 0.24em 0.95em 0.3em 0.75em; font: var(--tall); font-size: 1.9rem; line-height: 1.25; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink); isolation: isolate; transform: rotate(-3deg); transition: transform 0.22s var(--snap); }
 .h-cta::before, .h-cta::after { content: ''; position: absolute; z-index: -1; inset: -7px -9px; background: var(--ink); clip-path: polygon(0 10%, 98% 0, 100% 88%, 3% 100%); }
 .h-cta::after { inset: -1px -3px; background: var(--yellow); }
 .h-cta:hover, .h-cta:focus-visible { color: var(--white); transform: rotate(1deg) scale(1.1); }
@@ -226,7 +227,7 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 
 .h-files ul { position: relative; flex: 1; min-height: 0; overflow: hidden auto; margin-left: -30px; padding: 6px 14px 14px 30px; scrollbar-width: thin; scrollbar-color: var(--white) transparent; overscroll-behavior: contain; }
 .h-files li + li { margin-top: 7px; }
-.h-files li button { position: relative; display: grid; grid-template-columns: 46px 88px 1fr; align-items: center; width: 100%; height: 66px; padding-right: 34px; text-align: left; isolation: isolate; transition: transform 0.12s steps(3); }
+.h-files li button { position: relative; display: grid; grid-template-columns: 46px 88px 1fr; align-items: center; width: 100%; height: 66px; padding-right: 34px; text-align: left; isolation: isolate; transition: transform 0.2s var(--snap); }
 .h-files li button::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--ink); clip-path: polygon(0 5px, 100% 0, calc(100% - 9px) 100%, 7px calc(100% - 3px)); }
 .h-files li:nth-child(even) button::before { clip-path: polygon(8px 0, calc(100% - 7px) 4px, 100% calc(100% - 3px), 0 100%); }
 .h-files li button > b { font: var(--tall); font-size: 1.5rem; line-height: 1; text-align: center; color: var(--red); }
@@ -336,7 +337,7 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 .h-calling h2 .h-ransom:last-child { margin-left: 0.42em; }
 .h-calling > p { max-width: 30em; margin-top: 24px; font-size: 1.12rem; font-weight: 500; line-height: 1.6; }
 .h-lines { display: grid; gap: 15px; margin-top: 28px; }
-.h-lines a { position: relative; isolation: isolate; display: grid; grid-template-columns: 32px 92px 1fr; align-items: center; padding: 0.5em 1.2em 0.56em 1em; color: var(--ink); transition: transform 0.12s steps(3); }
+.h-lines a { position: relative; isolation: isolate; display: grid; grid-template-columns: 32px 92px 1fr; align-items: center; padding: 0.5em 1.2em 0.56em 1em; color: var(--ink); transition: transform 0.2s var(--snap); }
 .h-lines a::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--white); clip-path: polygon(0 6%, 100% 0, 98.6% 96%, 0.8% 100%); }
 .h-lines a:nth-child(odd) { transform: rotate(-0.8deg); } .h-lines a:nth-child(even) { transform: rotate(0.7deg) translateX(14px); }
 .h-lines small { font: var(--tall); font-size: 1.15rem; letter-spacing: 0.03em; color: var(--red); }
@@ -365,50 +366,51 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 @media (prefers-reduced-motion: no-preference) {
   /* The opening. What's placed with transform is moved with translate and scale, so the two don't fight. */
   .h-hero.is-waiting > * { opacity: 0; }
-  .h-hero:not(.is-waiting) .h-name .h-ransom { animation: h-paste 0.42s 0.05s steps(9) both; }
-  .h-hero:not(.is-waiting) .h-role { animation: h-wipe 0.22s 0.4s steps(6) both; }
+  .h-hero:not(.is-waiting) .h-name .h-ransom { animation: h-paste 0.5s 0.05s var(--snap) both; }
+  .h-hero:not(.is-waiting) .h-role { animation: h-in 0.4s 0.24s var(--snap) both; }
   .h-hero:not(.is-waiting) .h-poster { animation: h-up 0.42s 0.06s var(--snap) both; }
   .h-hero:not(.is-waiting) .h-word { animation: h-in 0.3s calc(0.28s + var(--i) * 0.06s) var(--snap) both; }
-  .h-hero:not(.is-waiting) .h-talk { animation: h-slam 0.2s 0.62s steps(4) both; }
+  .h-hero:not(.is-waiting) .h-talk { animation: h-rise 0.4s 0.46s var(--snap) both; }
 
   /* Opacity, not visibility: that's inherited, so it would restyle every letter, and it stops Tab reaching what's further down. */
   .h-section:not([data-in]) :is(.h-title, .h-pile, .h-info, .h-files, .h-job, .h-chains, .h-rank, .h-school-text, .h-clippings, .h-calling) { opacity: 0; }
-  [data-in] .h-title .h-ransom { animation: h-paste 0.36s steps(9) both; }
+  [data-in] .h-title .h-ransom { animation: h-paste 0.45s var(--snap) both; }
   [data-in] .h-card:not(.is-thrown) { animation: h-throw 0.36s 0.16s cubic-bezier(0.2, 0.75, 0.3, 1) backwards; --way: 1; }
   [data-in] .h-stab:not(.is-thrown) .h-dagger:not(.h-dagger-shadow) { animation: h-stab 0.82s 0.16s both; }
   [data-in] .h-stab:not(.is-thrown) .h-dagger-shadow { animation: h-stab-shadow 0.82s 0.16s both; }
-  [data-in] .h-stab:not(.is-thrown) .h-crack { animation: h-hit 0.55s 0.49s steps(1) both; }
+  [data-in] .h-stab:not(.is-thrown) .h-crack { animation: h-hit 0.4s 0.49s var(--snap) both; }
   [data-in] .h-info { animation: h-rise 0.3s 0.34s var(--snap) both; }
   [data-in] .h-side { animation: h-sweep 0.4s var(--snap) both; }
   [data-in] .h-side-edge { animation-delay: -0.05s; }
   [data-in] .h-files { animation: h-from-right 0.38s 0.14s var(--snap) both; }
-  [data-in] .h-thread-line { animation: h-unroll 1s 0.1s linear both; }
-  [data-in] .h-sender { animation: h-slam 0.2s calc(0.1s + var(--i) * 0.3s) steps(4) both; }
-  [data-in] .h-job-head { animation: h-in 0.26s calc(0.16s + var(--i) * 0.3s) var(--snap) both; }
-  [data-in] .h-job > ul > li { animation: h-pop 0.16s calc(0.3s + var(--i) * 0.3s + var(--k) * 0.09s) steps(3) both; transform-origin: 0 50%; }
+  /* Don't grow this one from nothing: something this big at a scale of 0 takes Chrome's graphics process down with it. */
+  [data-in] .h-thread-line { animation: h-unroll 0.6s 0.1s var(--snap) both; }
+  [data-in] .h-sender { animation: h-slam 0.28s calc(0.1s + var(--i) * 0.16s) var(--snap) both; }
+  [data-in] .h-job-head { animation: h-in 0.3s calc(0.16s + var(--i) * 0.16s) var(--snap) both; }
+  [data-in] .h-job > ul > li { animation: h-pop 0.3s calc(0.24s + var(--i) * 0.16s + var(--k) * 0.06s) var(--snap) backwards; transform-origin: 0 50%; }
   [data-in] .is-right > ul > li { transform-origin: 100% 50%; }
   [data-in] .h-chains i { animation: h-shoot 0.36s cubic-bezier(0.3, 0, 0.2, 1) both; }
   [data-in] .h-chains i:nth-child(2) { animation-delay: 0.08s; --from: 104%; }
   [data-in] .h-chains i:nth-child(3) { animation-delay: 0.16s; }
-  [data-in] .h-scholar { animation: h-slam 0.26s 0.2s steps(5) both; }
+  [data-in] .h-scholar { animation: h-slam 0.34s 0.2s var(--snap) both; }
   [data-in] .h-chain { animation: h-snap 0.7s 0.42s cubic-bezier(0.2, 0, 0.1, 1) both; }
   [data-in] .h-chain:last-child { --from: -50%; }
-  [data-in] .h-grade { animation: h-slam 0.2s 0.78s steps(4) both; }
+  [data-in] .h-grade { animation: h-slam 0.3s 0.7s var(--snap) both; }
   [data-in] .h-school-text { animation: h-from-right 0.4s 0.3s var(--snap) both; }
   [data-in] .h-clippings h3 { animation: h-in 0.26s 0.12s var(--snap) both; }
-  [data-in] .h-clip { animation: h-slam 0.15s calc(0.2s + var(--i) * 0.045s) steps(3) both; }
+  [data-in] .h-clip { animation: h-slam 0.26s calc(0.2s + var(--i) * 0.035s) var(--snap) both; }
   [data-in] .h-calling { animation: h-dealt 0.44s 0.06s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
 
   /* A card thrown at the wall, and the dagger that was in the last one pulled out and put through it. */
   .h-card.is-thrown { animation: h-throw 0.36s cubic-bezier(0.2, 0.75, 0.3, 1) backwards; }
   .h-stab.is-thrown .h-dagger:not(.h-dagger-shadow) { animation: h-stab 0.82s both; }
   .h-stab.is-thrown .h-dagger-shadow { animation: h-stab-shadow 0.82s both; }
-  .h-stab.is-thrown .h-crack { animation: h-hit 0.55s 0.33s steps(1) both; }
-  .h-blink { animation: h-blink 0.26s steps(4) both; }
-  .h-info h3 .h-ransom { animation: h-paste 0.24s 0.2s steps(6) both; }
+  .h-stab.is-thrown .h-crack { animation: h-hit 0.4s 0.33s var(--snap) both; }
+  .h-blink { animation: h-blink 0.3s ease-out both; }
+  .h-info h3 .h-ransom { animation: h-paste 0.34s 0.16s var(--snap) both; }
   .h-info-body > * { animation: h-slip 0.22s 0.24s var(--snap) both; }
   .h-info-body > * + * { animation-delay: 0.29s; }
-  .h-info-body > .h-cta { animation: h-slam 0.2s 0.42s steps(4) both; }
+  .h-info-body > .h-cta { animation: h-slam 0.28s 0.36s var(--snap) both; }
 }
 @keyframes h-throw { from { transform: translate(calc(var(--way) * 118%), -34%) rotate(calc(var(--way) * 46deg)) scale(1.35); } }
 @keyframes h-stab {
@@ -424,10 +426,9 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
   100% { transform: rotate(25deg); }
 }
 @keyframes h-stab-shadow { 0%, 38% { opacity: 0; } 40% { opacity: 1; transform: rotate(40deg) scale(0.98); } 49% { transform: rotate(56deg) scale(0.98); } 59% { transform: rotate(42deg) scale(0.98); } 70% { transform: rotate(50deg) scale(0.98); } }
-@keyframes h-hit { 0% { opacity: 0; } 0.1% { opacity: 1; transform: scale(3.4) rotate(18deg); filter: invert(1); } 14% { transform: scale(2.3) rotate(-14deg); } 28% { transform: scale(1.5) rotate(8deg); } 42%, 100% { transform: none; } }
-@keyframes h-paste { from { clip-path: inset(-40% 105% -40% -10%); } to { clip-path: inset(-40% -10% -40% -10%); } }
-@keyframes h-wipe { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px 0 -10px 0); } }
-@keyframes h-unroll { from { clip-path: inset(0 -100px 100% -100px); } to { clip-path: inset(0 -100px 0 -100px); } }
+@keyframes h-hit { from { opacity: 0; transform: scale(2.6) rotate(18deg); } }
+@keyframes h-paste { from { opacity: 0; translate: -1.1em 0.2em; rotate: -5deg; } }
+@keyframes h-unroll { from { opacity: 0; translate: 0 -90px; } }
 @keyframes h-up { from { opacity: 0; translate: 0 34%; } }
 @keyframes h-rise { from { opacity: 0; translate: 0 70px; } }
 @keyframes h-in { from { opacity: 0; translate: -120px 0; } }
@@ -451,7 +452,7 @@ html.heist-theme .hud-btn {
   box-shadow: 0 0 0 3px var(--ink);
   backdrop-filter: none;
   rotate: -4deg;
-  transition: transform 0.12s steps(3), background 0.05s, color 0.05s;
+  transition: transform 0.2s var(--snap), background 0.05s, color 0.05s;
 }
 html.heist-theme .hud-btn:nth-of-type(even) { rotate: 3deg; }
 html.heist-theme .hud-btn:hover,
@@ -462,7 +463,7 @@ html.heist-theme .theme-picker { padding: 16px 20px 20px; border: 5px solid var(
 html.heist-theme .theme-picker h2 { font: var(--tall); font-size: 1.8rem; line-height: 1.2; letter-spacing: 0.03em; }
 html.heist-theme .theme-picker-close { opacity: 1; }
 html.heist-theme .theme-picker-close:hover { color: var(--red); }
-html.heist-theme .theme-card { color: var(--white); rotate: -0.9deg; transition: transform 0.12s steps(3); }
+html.heist-theme .theme-card { color: var(--white); rotate: -0.9deg; transition: transform 0.2s var(--snap); }
 html.heist-theme .theme-card:nth-child(even) { rotate: 0.8deg; }
 html.heist-theme .theme-card:hover, html.heist-theme .theme-card:focus-visible { transform: scale(1.05) rotate(-1.4deg); z-index: 1; }
 html.heist-theme .theme-card-picture { border: 4px solid var(--white); border-radius: 0; outline: 0; }
@@ -518,7 +519,7 @@ html.heist-theme .hud-panel button:disabled { opacity: 0.45; background: none; }
   .h-time { font-size: 0.72rem; margin-top: 6px; }
   .h-eye { width: 48px; height: 38px; }
   .h-burger { display: grid; gap: 5px; place-content: center; width: 50px; height: 46px; margin-top: 8px; background: var(--ink); outline: 3px solid var(--white); transform: rotate(3deg); }
-  .h-burger i { width: 27px; height: 5px; background: var(--white); transition: transform 0.12s steps(3), opacity 0.1s; }
+  .h-burger i { width: 27px; height: 5px; background: var(--white); transition: transform 0.2s var(--snap), opacity 0.1s; }
   .h-burger i:nth-child(2) { transform: translateX(-3px); }
   .h-burger.is-open i:nth-child(1) { transform: translateY(10px) rotate(45deg); }
   .h-burger.is-open i:nth-child(2) { opacity: 0; }
