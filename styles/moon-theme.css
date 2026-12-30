@@ -210,7 +210,7 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 .m-diamond b { position: relative; padding-right: 0.12em; }
 .m-guide li button[aria-pressed='true'] .m-diamond::before { background: var(--red); }
 
-.m-stage { grid-area: stage; position: relative; justify-self: center; width: min(100%, 940px, max(440px, (100vh - 440px) * 1.72)); margin: 18px 0 0; padding: 0 max(6%, 46px); perspective: 1500px; touch-action: pan-y; }
+.m-stage { grid-area: stage; position: relative; justify-self: center; width: min(100%, 940px, max(440px, (100vh - 480px) * 1.72)); margin: 18px 0 0; padding: 0 max(6%, 46px); perspective: 1500px; touch-action: pan-y; }
 .m-ring { position: absolute; left: 50%; top: 50%; width: 88%; aspect-ratio: 1; margin: -44% 0 0 -44%; pointer-events: none; }
 .m-ring path { fill: #fff; }
 .m-ring circle { fill: none; stroke: #fff; stroke-width: 0.45; opacity: 0.55; }
@@ -234,8 +234,9 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 .m-step:hover path, .m-step:focus-visible path { fill: var(--red); }
 .m-step:disabled { opacity: 0.25; pointer-events: none; }
 
-.m-info { grid-area: info; position: relative; margin-top: 12px; }
-.m-info h3 { position: relative; z-index: 1; width: max-content; max-width: 100%; margin-bottom: -0.3em; font: var(--heavy); font-size: clamp(2.2rem, 3.4vw, 4rem); line-height: 0.9; letter-spacing: -0.05em; text-transform: uppercase; transform: rotate(-2.4deg); transform-origin: 0 100%; }
+/* Far enough down that the name, which climbs to the right, stays off the card's white frame however the card's leaning. */
+.m-info { grid-area: info; position: relative; margin-top: clamp(28px, min(3vw, 5.4vh), 60px); }
+.m-info h3 { position: relative; z-index: 1; width: max-content; max-width: 100%; margin-bottom: -0.3em; font: var(--heavy); font-size: clamp(2.2rem, 3.4vw, 4rem); line-height: 0.9; letter-spacing: -0.05em; text-transform: uppercase; transform: rotate(-1.6deg); transform-origin: 0 100%; }
 .m-info-body { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px 30px; align-items: center; padding: 28px 40px 18px 26px; font-size: 1rem; line-height: 1.55; background: color-mix(in srgb, var(--ink) 88%, transparent); clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
 .m-tags { display: flex; flex-wrap: wrap; gap: 5px 7px; margin-bottom: 14px; }
 .m-tags li { padding: 0.22em 0.95em 0.26em 0.7em; font: var(--label); font-size: 0.9rem; line-height: 1.25; color: var(--ink); background: var(--cyan); clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
