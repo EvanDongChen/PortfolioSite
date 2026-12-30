@@ -264,7 +264,7 @@ html.moon-theme ::selection { background: var(--red); color: #fff; }
 
 .m-school { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto 1fr; gap: 30px 60px; align-items: center; min-height: 100vh; min-height: 100svh; padding: 112px 0 90px; }
 .m-school .m-title { grid-column: 1 / -1; }
-.m-school-card { position: relative; justify-self: center; width: min(340px, 41vh); perspective: 1200px; }
+.m-school-card { position: relative; justify-self: center; width: min(340px, 41vh, 62vh - 160px); perspective: 1200px; }
 .m-school-card .m-ring { width: 210%; margin: -105% 0 0 -105%; }
 .m-scholar { position: relative; display: block; width: 100%; transform: rotate(-7deg); }
 .m-sc-navy { fill: var(--navy); } .m-sc-deep { fill: var(--deep); } .m-sc-blue { fill: var(--blue); } .m-sc-cyan { fill: var(--cyan); } .m-sc-pale { fill: var(--pale); } .m-sc-moon { fill: var(--moon); }
