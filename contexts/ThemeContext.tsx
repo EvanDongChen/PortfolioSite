@@ -45,6 +45,9 @@ const firstPage = 'space' as Page;
 if (['space', 'sky', 'hotpot', 'golden', 'moon', 'heist'].includes(firstPage)) coverFirstLoad(firstPage);
 track(`world-start/${firstPage}`, `Opened on the ${firstPage}`);
 
+/** The class each world has <html> wear. */
+const LOOKS = ['pond-theme', 'shrine-theme', 'space-theme', 'sky-theme', 'hotpot-theme', 'golden-theme', 'moon-theme', 'heist-theme'];
+
 // Switching pages remounts the content, so remember where the reader was.
 let pendingScrollY: number | null = null;
 
@@ -100,12 +103,16 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const page: Page = isHeistMode ? 'heist' : isMoonMode ? 'moon' : isGoldenMode ? 'golden' : isHotpotMode ? 'hotpot' : isSkyMode ? 'sky' : isSpaceMode ? 'space' : isShrineMode ? 'shrine' : isPondMode ? 'pond' : isPixelMode ? 'reef' : 'aquarium';
 
+  // No page's look may outlive it (a hot reload can leave one behind). Each takes its own off as it goes: any sooner,
+  // and the browser would lay the whole of the old page out again without it, only to throw it away.
+  useLayoutEffect(() => {
+    document.documentElement.classList.remove(...LOOKS.filter(look => look !== `${page}-theme`));
+  }, [page]);
+
   const setPage = useCallback((next: Page, origin?: { x: number; y: number }) => {
     track(`world/${next}`, `Switched to the ${next}`);
     const swap = () => {
       pendingScrollY = window.scrollY;
-      // No page's look may outlive it (a hot reload can leave one behind); the next page adds its own.
-      document.documentElement.classList.remove('pond-theme', 'shrine-theme', 'space-theme', 'sky-theme', 'hotpot-theme', 'golden-theme', 'moon-theme', 'heist-theme');
       setIsPondMode(next === 'pond');
       setIsShrineMode(next === 'shrine');
       setIsSpaceMode(next === 'space');

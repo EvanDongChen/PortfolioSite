@@ -1,25 +1,38 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import PixelApp from './pages/PixelApp';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { PerformanceProvider } from './contexts/PerformanceContext';
-import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden, loadMoon, loadHeist } from './lib/pageLoaders';
+import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden, loadMoon, loadHeist, PageLoader } from './lib/pageLoaders';
 import { initAnalytics } from './lib/analytics';
 import './index.css';
 
 initAnalytics();
 
+/**
+ * A page that's there at once if its code has been fetched, as it has behind a
+ * transition's cover. React's own `lazy` puts its fallback up first whatever
+ * happens, and then leaves it up for 300 ms.
+ */
+const onDemand = (load: PageLoader): React.FC => {
+  const Later = lazy(load);
+  return () => {
+    const [Here] = useState<React.ComponentType>(() => load.page ?? Later);
+    return <Here />;
+  };
+};
+
 // The reef is bundled with the entry; every other page's code is fetched when it's
 // needed (a visit opens on deep space, see ThemeContext).
-const App = lazy(loadAquarium);
-const PondApp = lazy(loadPond);
-const ShrineApp = lazy(loadShrine);
-const SpaceApp = lazy(loadSpace);
-const SkyApp = lazy(loadSky);
-const HotpotApp = lazy(loadHotpot);
-const GoldenApp = lazy(loadGolden);
-const MoonApp = lazy(loadMoon);
-const HeistApp = lazy(loadHeist);
+const App = onDemand(loadAquarium);
+const PondApp = onDemand(loadPond);
+const ShrineApp = onDemand(loadShrine);
+const SpaceApp = onDemand(loadSpace);
+const SkyApp = onDemand(loadSky);
+const HotpotApp = onDemand(loadHotpot);
+const GoldenApp = onDemand(loadGolden);
+const MoonApp = onDemand(loadMoon);
+const HeistApp = onDemand(loadHeist);
 
 const Page: React.FC = () => {
   const { isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode, isGoldenMode, isMoonMode, isHeistMode } = useTheme();
