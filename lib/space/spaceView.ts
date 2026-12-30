@@ -341,7 +341,7 @@ export class SpaceView {
   private solidProg: WebGLProgram;
   private glowProg: WebGLProgram;
   private postProg: WebGLProgram;
-  private solidVao: WebGLVertexArrayObject | null = null;
+  private solids: { vao: WebGLVertexArrayObject; count: number }[] = [];
   private glowVao: WebGLVertexArrayObject | null = null;
   private buffers: WebGLBuffer[] = [];
   private objTex: WebGLTexture;
@@ -414,29 +414,37 @@ export class SpaceView {
   setScene(scene: SpaceScene) {
     const gl = this.gl;
     for (const b of this.buffers) gl.deleteBuffer(b);
-    if (this.solidVao) gl.deleteVertexArray(this.solidVao);
+    for (const { vao } of this.solids) gl.deleteVertexArray(vao);
     if (this.glowVao) gl.deleteVertexArray(this.glowVao);
     this.buffers = [];
+    this.solids = [];
     this.scene = scene;
     this.pose = new Float32Array(scene.bodies.length * OBJ_TEXELS * 4);
-
-    const vao = (data: Float32Array, stride: number, layout: [number, number, number][]) => {
-      const v = gl.createVertexArray()!;
-      gl.bindVertexArray(v);
-      const buf = gl.createBuffer()!;
-      this.buffers.push(buf);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      for (const [loc, size, offset] of layout) {
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, offset * 4);
-      }
-      gl.bindVertexArray(null);
-      return v;
-    };
-    this.solidVao = vao(scene.solid, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]);
+    this.addSolid(scene.solid);
     // Glow: x y z | radius | r g b object | flags seed length
-    this.glowVao = vao(scene.glow, GLOW_STRIDE, [[0, 3, 0], [1, 4, 4], [2, 1, 3], [3, 3, 8]]);
+    this.glowVao = this.upload(scene.glow, GLOW_STRIDE, [[0, 3, 0], [1, 4, 4], [2, 1, 3], [3, 3, 8]]);
+  }
+
+  /** Adds more of the scene's surfels to it: the ones for further down the page come after the first screen's. */
+  addSolid(data: Float32Array) {
+    if (!data.length) return;
+    this.solids.push({ vao: this.upload(data, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]), count: data.length / SOLID_STRIDE });
+  }
+
+  private upload(data: Float32Array, stride: number, layout: [number, number, number][]) {
+    const gl = this.gl;
+    const v = gl.createVertexArray()!;
+    gl.bindVertexArray(v);
+    const buf = gl.createBuffer()!;
+    this.buffers.push(buf);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    for (const [loc, size, offset] of layout) {
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, offset * 4);
+    }
+    gl.bindVertexArray(null);
+    return v;
   }
 
   /** Sizes the canvas and the targets for a viewport; returns the canvas size in art pixels. */
@@ -520,8 +528,10 @@ export class SpaceView {
     gl.uniform3f(this.u(this.solidProg, 'u_sun'), scene.sun[0], scene.sun[1], scene.sun[2]);
     gl.uniform1f(this.u(this.solidProg, 'u_sunGain'), light.sun);
     gl.uniform1f(this.u(this.solidProg, 'u_frizz'), light.frizz);
-    gl.bindVertexArray(this.solidVao);
-    gl.drawArrays(gl.POINTS, 0, scene.solidCount);
+    for (const { vao, count } of this.solids) {
+      gl.bindVertexArray(vao);
+      gl.drawArrays(gl.POINTS, 0, count);
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.glowFbo);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -567,7 +577,7 @@ export class SpaceView {
   dispose() {
     const gl = this.gl;
     for (const b of this.buffers) gl.deleteBuffer(b);
-    for (const v of [this.solidVao, this.glowVao]) if (v) gl.deleteVertexArray(v);
+    for (const v of [...this.solids.map(s => s.vao), this.glowVao]) if (v) gl.deleteVertexArray(v);
     for (const t of [this.solidTex, this.glowTex, this.objTex, this.rampTex]) if (t) gl.deleteTexture(t);
     for (const fb of [this.solidFbo, this.glowFbo]) if (fb) gl.deleteFramebuffer(fb);
     if (this.depth) gl.deleteRenderbuffer(this.depth);

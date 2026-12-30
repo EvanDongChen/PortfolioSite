@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { SpaceScene, buildScene } from '../../lib/space/space';
+import { FIRST_SCREEN_PAD, SpaceScene, buildScene } from '../../lib/space/space';
 import { startEvent } from '../../lib/space/spaceEvents';
 import { SpaceDebugActions } from './SpaceDebugPanel';
 import { SpaceView } from '../../lib/space/spaceView';
@@ -56,10 +56,16 @@ const SpaceSky: React.FC<SpaceSkyProps> = ({ onReady, debug }) => {
     }
     let buildId = 0;
     if (worker) {
-      worker.onmessage = (e: MessageEvent<{ id: number; scene: SpaceScene }>) => {
-        if (e.data.id !== buildId) return;
-        view.setScene(e.data.scene);
-        hasScene = true;
+      // The first screen's part goes up as soon as it's built. A scene that takes over from
+      // another, or that's opened further down the page, waits until all of it's there.
+      let waiting: SpaceScene | null = null;
+      worker.onmessage = (e: MessageEvent<{ id: number; scene?: SpaceScene; more?: Float32Array }>) => {
+        const { id, scene, more } = e.data;
+        if (id !== buildId) return;
+        if (scene && (hasScene || window.scrollY > FIRST_SCREEN_PAD)) { waiting = scene; return; }
+        const show = scene ?? waiting;
+        if (show) { view.setScene(show); hasScene = true; waiting = null; }
+        if (more) view.addSolid(more);
       };
     }
     const build = () => {

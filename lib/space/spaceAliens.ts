@@ -1,5 +1,5 @@
 import {
-  Builder, Disc, F, G, M, SpaceCamera, obstaclesOf, pickClear, SpaceScene, V3, centreAt, lumpy, mul3, norm, dot, rotX, rotY, rotZ, sphere, toScreen, uprightOn,
+  Builder, Disc, F, G, M, Put, SpaceCamera, Surface, obstaclesOf, pickClear, SpaceScene, V3, centreAt, lumpy, mul3, norm, dot, rotX, rotY, rotZ, sphere, toScreen, uprightOn,
 } from './space';
 
 /**
@@ -87,6 +87,7 @@ export interface Garden { moon: number; R: number; flowers: Flower[]; gardeners:
 export interface AlienLife { colonies: Colony[]; blips: Blip[]; saucers: Saucer[]; garden: Garden | null }
 
 interface Ctx {
+  put: Put;
   rand: () => number;
   at: (sx: number, y: number, z: number) => V3;
   k: (z: number) => number;
@@ -116,71 +117,73 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // ------------------------------------------------------------- the models ---
 
-/** A blip: body, eyes, cheeks, smile, antennae and feet in one object; its arms are their own, to wave. */
-const buildBlip = (B: Builder, ctx: Ctx, r: number, z: number, mat: number, rand: () => number, attach?: { parent: number; offset: V3 }) => {
+/** A ball of surfels round `c` in its body's frame. */
+const ball = (B: Builder, obj: number, R: number, sp: number, surface: Surface, c: V3) => {
+  const start = B.solid.length;
+  sphere(B, obj, R, sp, surface);
+  const { data } = B.solid;
+  for (let i = start; i < B.solid.length; i += 11) { data[i] += c[0]; data[i + 1] += c[1]; data[i + 2] += c[2]; }
+};
+
+/**
+ * A blip: body, eyes, cheeks, smile, antennae and feet in one object; its arms are
+ * their own, to wave. `y` is whereabouts on the page it starts out.
+ */
+const buildBlip = (B: Builder, ctx: Ctx, r: number, y: number, z: number, mat: number, rand: () => number, attach?: { parent: number; offset: V3 }) => {
   const sp = ctx.sp(z) * 0.5;
   const one = rand() < 0.35;
   const twin = rand() < 0.4;
   const cheek = mat === M.pink ? M.light : M.pink;
   const body = B.body({ kind: 'blip', name: 'blip', pos: [0, 0, 0], radius: r * 1.8, attach, params: [0.12, r * 0.88, 0, rand() * 6] });
   const ns = Math.floor(rand() * 1e6);
-  sphere(B, body, r, sp, d => {
-    for (const sx of [-1, 1]) {
-      if (dot(d, norm([sx * 0.62, 0.18, 0.76])) > 0.965) return { mat: cheek, alb: 0.62 };
-    }
-    // A small smile, its corners turned up (y runs down the page).
-    if (d[2] > 0.55 && Math.abs(d[0]) < 0.34 && Math.abs(d[1] - (0.36 - d[0] * d[0] * 2)) < 0.085) return { mat: M.pupil, alb: 0.35 };
-    const belly = d[1] > 0.25 && d[2] > 0.2 ? 0.14 : 0;
-    return { mat, alb: 0.52 + belly + (Math.sin(d[0] * 9 + ns) * Math.sin(d[1] * 7) * 0.05) };
-  });
-  // Eyes, as pupils facing straight out with a glint, so they follow wherever the body turns.
-  const eyes: [number, number][] = one ? [[0, 0.44]] : [[-0.34, 0.3], [0.34, 0.3]];
-  for (const [ex, er0] of eyes) {
-    const er = er0 * r;
-    const c: V3 = [ex * r, -0.22 * r, (Math.sqrt(1 - ex * ex) * 0.86) * r - er * 0.25];
-    const fwd = norm([0, 0.05, 1]);
-    const glint = norm([-0.45, -0.5, 0.75]);
-    const start = B.solid.length;
-    sphere(B, body, er, sp * 0.7, d => {
-      if (d[2] < -0.1) return null;
-      if (dot(d, glint) > 0.955) return { mat: M.eye, alb: 1, flags: F.emissive | F.eye };
-      if (dot(d, fwd) > 0.76) return { mat: M.pupil, alb: 0.55, flags: F.eye };
-      return { mat: M.eye, alb: 0.72, flags: F.eye };
-    });
-    // Move the eye just placed (round the origin) out to its spot.
-    for (let i = start; i < B.solid.length; i += 11) { B.solid[i] += c[0]; B.solid[i + 1] += c[1]; B.solid[i + 2] += c[2]; }
-  }
   // Antennae: a curving stalk to a glowing tip, swaying.
-  for (const ax of twin ? [-0.32, 0.32] : [0]) {
+  const antennae = (twin ? [-0.32, 0.32] : [0]).map(ax => {
     const lean = ax === 0 ? (rand() - 0.5) * 0.5 : ax * 0.9;
     const tip: V3 = [ax * r + lean * r, -1.72 * r, 0.06 * r];
-    const steps = Math.ceil((0.9 * r) / sp) + 1;
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps;
-      const p: V3 = [ax * r + lean * r * u * u, -(0.9 + 0.75 * u) * r, 0.06 * r * u];
-      B.surfel(p, [0, 0, 1], sp * 0.9, mat, 0.45, body, F.wobble | F.twoSided);
-    }
-    const tipStart = B.solid.length;
-    sphere(B, body, 0.17 * r, sp * 0.7, () => ({ mat: M.light, alb: 0.85, flags: F.emissive | F.wobble }));
-    for (let i = tipStart; i < B.solid.length; i += 11) { B.solid[i] += tip[0]; B.solid[i + 1] += tip[1]; B.solid[i + 2] += tip[2]; }
     B.glowAt(tip, r * 0.55, [0.7, 0.55, 0.25], body, G.wobble | G.flicker, rand());
-  }
-  // Two stubby feet.
-  for (const fx of [-0.4, 0.4]) {
-    const start = B.solid.length;
-    sphere(B, body, 0.24 * r, sp * 0.8, () => ({ mat, alb: 0.38 }));
-    for (let i = start; i < B.solid.length; i += 11) { B.solid[i] += fx * r; B.solid[i + 1] += 0.84 * r; B.solid[i + 2] += 0.14 * r; }
-  }
-  // Arms: three little beads each, their own bodies so they can wave.
-  const arms = [-1, 1].map(side => {
-    const arm = B.body({ kind: 'arm', name: 'arm', pos: [0, 0, 0], attach: { parent: body, offset: [side * 0.86 * r, 0.12 * r, 0.06 * r] } });
-    for (const u of [0.15, 0.5, 0.85]) {
-      const start = B.solid.length;
-      sphere(B, arm, 0.15 * r, sp * 0.8, () => ({ mat, alb: 0.5 }));
-      for (let i = start; i < B.solid.length; i += 11) { B.solid[i] += side * u * 0.42 * r; B.solid[i + 1] += u * 0.2 * r; }
+    return { ax, lean, tip };
+  });
+  const arms = [-1, 1].map(side => B.body({ kind: 'arm', name: 'arm', pos: [0, 0, 0], attach: { parent: body, offset: [side * 0.86 * r, 0.12 * r, 0.06 * r] } })) as [number, number];
+  ctx.put(y, z, r * 3, B => {
+    sphere(B, body, r, sp, d => {
+      for (const sx of [-1, 1]) {
+        if (dot(d, norm([sx * 0.62, 0.18, 0.76])) > 0.965) return { mat: cheek, alb: 0.62 };
+      }
+      // A small smile, its corners turned up (y runs down the page).
+      if (d[2] > 0.55 && Math.abs(d[0]) < 0.34 && Math.abs(d[1] - (0.36 - d[0] * d[0] * 2)) < 0.085) return { mat: M.pupil, alb: 0.35 };
+      const belly = d[1] > 0.25 && d[2] > 0.2 ? 0.14 : 0;
+      return { mat, alb: 0.52 + belly + (Math.sin(d[0] * 9 + ns) * Math.sin(d[1] * 7) * 0.05) };
+    });
+    // Eyes, as pupils facing straight out with a glint, so they follow wherever the body turns.
+    const eyes: [number, number][] = one ? [[0, 0.44]] : [[-0.34, 0.3], [0.34, 0.3]];
+    for (const [ex, er0] of eyes) {
+      const er = er0 * r;
+      const c: V3 = [ex * r, -0.22 * r, (Math.sqrt(1 - ex * ex) * 0.86) * r - er * 0.25];
+      const fwd = norm([0, 0.05, 1]);
+      const glint = norm([-0.45, -0.5, 0.75]);
+      ball(B, body, er, sp * 0.7, d => {
+        if (d[2] < -0.1) return null;
+        if (dot(d, glint) > 0.955) return { mat: M.eye, alb: 1, flags: F.emissive | F.eye };
+        if (dot(d, fwd) > 0.76) return { mat: M.pupil, alb: 0.55, flags: F.eye };
+        return { mat: M.eye, alb: 0.72, flags: F.eye };
+      }, c);
     }
-    return arm;
-  }) as [number, number];
+    for (const { ax, lean, tip } of antennae) {
+      const steps = Math.ceil((0.9 * r) / sp) + 1;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const p: V3 = [ax * r + lean * r * u * u, -(0.9 + 0.75 * u) * r, 0.06 * r * u];
+        B.surfel(p, [0, 0, 1], sp * 0.9, mat, 0.45, body, F.wobble | F.twoSided);
+      }
+      ball(B, body, 0.17 * r, sp * 0.7, () => ({ mat: M.light, alb: 0.85, flags: F.emissive | F.wobble }), tip);
+    }
+    // Two stubby feet.
+    for (const fx of [-0.4, 0.4]) ball(B, body, 0.24 * r, sp * 0.8, () => ({ mat, alb: 0.38 }), [fx * r, 0.84 * r, 0.14 * r]);
+    // Arms: three little beads each, their own bodies so they can wave.
+    arms.forEach((arm, i) => {
+      for (const u of [0.15, 0.5, 0.85]) ball(B, arm, 0.15 * r, sp * 0.8, () => ({ mat, alb: 0.5 }), [(i ? 1 : -1) * u * 0.42 * r, u * 0.2 * r, 0]);
+    });
+  });
   return { body, arms };
 };
 
@@ -194,40 +197,40 @@ const newBlip = (body: number, arms: [number, number], r: number, colony: number
 const buildSaucer = (B: Builder, ctx: Ctx, pos: V3, R: number, rand: () => number, blips: Blip[]) => {
   const sp = ctx.sp(pos[2]) * 0.55;
   const body = B.body({ kind: 'saucer', name: 'saucer', pos, radius: R * 1.2 });
-  const N = Math.round((4 * Math.PI * R * R * 0.62) / (sp * sp));
-  const FLAT = 0.32;
-  for (let i = 0; i < N; i++) {
-    const y = 1 - (2 * (i + 0.5)) / N;
-    const rr = Math.sqrt(1 - y * y);
-    const a = i * Math.PI * (3 - Math.sqrt(5));
-    const d: V3 = [Math.cos(a) * rr, y, Math.sin(a) * rr];
-    const n = norm([d[0], d[1] / FLAT, d[2]]);
-    let mat: number = M.metal;
-    let alb = d[1] < 0 ? 0.62 : 0.34;
-    let flags = 0;
-    if (Math.abs(d[1]) < 0.13) alb = 0.86;
-    if (d[1] > 0.86) { mat = M.teal; alb = 0.8; flags = F.emissive; }
-    if (d[1] < -0.55 && d[1] > -0.7) alb = 0.4;
-    B.surfel([d[0] * R, d[1] * R * FLAT, d[2] * R], n, sp * 0.85, mat, alb, body, flags);
-  }
-  // The cockpit's rim.
-  const rimSteps = Math.round((2 * Math.PI * 0.46 * R) / sp);
-  for (let i = 0; i < rimSteps; i++) {
-    const a = (i / rimSteps) * Math.PI * 2;
-    for (const h of [0, 0.06, 0.12]) B.surfel([Math.cos(a) * 0.46 * R, -(0.28 + h) * R, Math.sin(a) * 0.46 * R], norm([Math.cos(a), -0.3, Math.sin(a)]), sp * 0.85, M.metal, 0.75 - h, body, 0);
-  }
-  // Chasing lights round the rim.
-  const LIGHTS = 12;
-  for (let l = 0; l < LIGHTS; l++) {
-    const a = (l / LIGHTS) * Math.PI * 2;
-    const start = B.solid.length;
-    sphere(B, body, 0.075 * R, sp * 0.5, () => ({ mat: M.light, alb: l / LIGHTS, flags: F.emissive | F.light }));
-    for (let i = start; i < B.solid.length; i += 11) { B.solid[i] += Math.cos(a) * R * 1.01; B.solid[i + 1] += 0.02 * R; B.solid[i + 2] += Math.sin(a) * R * 1.01; }
-  }
+  ctx.put(pos[1], pos[2], R * 1.2, B => {
+    const N = Math.round((4 * Math.PI * R * R * 0.62) / (sp * sp));
+    const FLAT = 0.32;
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (2 * (i + 0.5)) / N;
+      const rr = Math.sqrt(1 - y * y);
+      const a = i * Math.PI * (3 - Math.sqrt(5));
+      const d: V3 = [Math.cos(a) * rr, y, Math.sin(a) * rr];
+      const n = norm([d[0], d[1] / FLAT, d[2]]);
+      let mat: number = M.metal;
+      let alb = d[1] < 0 ? 0.62 : 0.34;
+      let flags = 0;
+      if (Math.abs(d[1]) < 0.13) alb = 0.86;
+      if (d[1] > 0.86) { mat = M.teal; alb = 0.8; flags = F.emissive; }
+      if (d[1] < -0.55 && d[1] > -0.7) alb = 0.4;
+      B.surfel([d[0] * R, d[1] * R * FLAT, d[2] * R], n, sp * 0.85, mat, alb, body, flags);
+    }
+    // The cockpit's rim.
+    const rimSteps = Math.round((2 * Math.PI * 0.46 * R) / sp);
+    for (let i = 0; i < rimSteps; i++) {
+      const a = (i / rimSteps) * Math.PI * 2;
+      for (const h of [0, 0.06, 0.12]) B.surfel([Math.cos(a) * 0.46 * R, -(0.28 + h) * R, Math.sin(a) * 0.46 * R], norm([Math.cos(a), -0.3, Math.sin(a)]), sp * 0.85, M.metal, 0.75 - h, body, 0);
+    }
+    // Chasing lights round the rim.
+    const LIGHTS = 12;
+    for (let l = 0; l < LIGHTS; l++) {
+      const a = (l / LIGHTS) * Math.PI * 2;
+      ball(B, body, 0.075 * R, sp * 0.5, () => ({ mat: M.light, alb: l / LIGHTS, flags: F.emissive | F.light }), [Math.cos(a) * R * 1.01, 0.02 * R, Math.sin(a) * R * 1.01]);
+    }
+  });
   B.glowAt([0, 0.3 * R, 0], R * 0.9, [0.15, 0.55, 0.5], body, G.flicker, rand());
   // The pilot, sitting in the cockpit.
   const pr = 0.4 * R;
-  const pilotParts = buildBlip(B, ctx, pr, pos[2], M.pink, rand, { parent: body, offset: [0, -0.5 * R, 0] });
+  const pilotParts = buildBlip(B, ctx, pr, pos[1], pos[2], M.pink, rand, { parent: body, offset: [0, -0.5 * R, 0] });
   const pilot = blips.length;
   blips.push(newBlip(pilotParts.body, pilotParts.arms, pr, -1, -1, rand));
   // The beam: its own body, pointing straight down from the hull.
@@ -291,7 +294,8 @@ export const populateAliens = (B: Builder, ctx: Ctx): AlienLife => {
         kind: 'rock', name: 'rock', pos: [anchor[0] + dx * s * kz, anchor[1] + dy * s, z + (rand() - 0.5) * 30], radius: R * 1.3,
         base: rotZ((rand() - 0.5) * 0.4), bob: { amp: 5 * s * kz, rate: 0.35 + rand() * 0.25, phase: rand() * 6 },
       });
-      lumpy(B, body, R, ctx.sp(z) * 0.7, ctx.seed * 13 + body, rand() < 0.4 ? M.rust : M.rock, 0.22);
+      const mat = rand() < 0.4 ? M.rust : M.rock;
+      ctx.put(anchor[1] + dy * s, z, R * 1.3, B => lumpy(B, body, R, ctx.sp(z) * 0.7, ctx.seed * 13 + body, mat, 0.22));
       rocks.push({ body, r: R, occupant: -1 });
     }
     colonies.push({ rocks, y, disc: { pos: anchor, r: COLONY_R * s * kz } });
@@ -300,7 +304,7 @@ export const populateAliens = (B: Builder, ctx: Ctx): AlienLife => {
       const r = (27 + rand() * 5) * s * kz;
       const colours = [M.blip, M.blip, M.pink, M.teal, M.violet];
       const mat = colours[Math.floor(rand() * colours.length)];
-      const parts = buildBlip(B, ctx, r, z, mat, rand);
+      const parts = buildBlip(B, ctx, r, anchor[1] + spots[i][1] * s, z, mat, rand);
       rocks[i].occupant = blips.length;
       blips.push(newBlip(parts.body, parts.arms, r, colony, i, rand));
     }
@@ -343,11 +347,12 @@ const plantGarden = (B: Builder, ctx: Ctx, blips: Blip[]): Garden | null => {
   const spot = pickClear(cands, [...obstaclesOf(B.bodies), ...rocks], ctx.f, ctx.viewW, ctx.viewH);
   const moon = B.body({ kind: 'gardenmoon', name: 'garden moon', pos: spot.pos, radius: R });
   const craters = Array.from({ length: 10 }, () => ({ c: norm([rand() - 0.5, rand() - 0.5, rand() - 0.5]), r: 0.12 + rand() * 0.2 }));
-  sphere(B, moon, R, ctx.sp(z) * 0.7, d => {
+  const put = (add: (B: Builder) => void) => ctx.put(spot.pos[1], z, R * 1.7, add);
+  put(B => sphere(B, moon, R, ctx.sp(z) * 0.7, d => {
     let alb = 0.5 + (Math.sin(d[0] * 7 + 1) * Math.sin(d[1] * 5) * Math.sin(d[2] * 6)) * 0.12;
     for (const c of craters) { const a = Math.acos(Math.min(1, dot(d, c.c))) / c.r; if (a < 1) alb -= 0.14; else if (a < 1.3) alb += 0.08; }
     return { mat: M.moon, alb };
-  });
+  }));
 
   // Flower beds over the moon's top and front, where they can be seen.
   const flowers: Flower[] = [];
@@ -359,17 +364,13 @@ const plantGarden = (B: Builder, ctx: Ctx, blips: Blip[]): Garden | null => {
     const n = norm([(rand() - 0.5) * 2.2, -1, 0.15 + rand() * 0.6]);
     if (n[1] > -0.38 || flowers.some(f => dot(f.n, n) > Math.cos(0.3))) continue;
     const body = B.body({ kind: 'flower', name: 'flower', pos: [0, -1e6, 0], params: [0.05, 0, 0, rand() * 6] });
-    const steps = Math.ceil(fr / sp);
-    for (let i = 0; i <= steps; i++) B.surfel([Math.sin(i / steps * 2) * fr * 0.05, -(i / steps) * fr, 0], [0, 0, 1], sp * 0.9, M.land, 0.55, body, F.twoSided | F.wobble);
-    for (const [lx, ly] of [[-0.22, -0.38], [0.22, -0.55]]) {
-      const start = B.solid.length;
-      sphere(B, body, 0.17 * fr, sp * 0.7, () => ({ mat: M.land, alb: 0.62 }));
-      for (let i = start; i < B.solid.length; i += 11) { B.solid[i] += lx * fr; B.solid[i + 1] += ly * fr; }
-    }
     const mat = blooms[flowers.length % blooms.length];
-    const start = B.solid.length;
-    sphere(B, body, 0.3 * fr, sp * 0.6, d => ({ mat, alb: dot(d, norm([-0.4, -0.6, 0.7])) > 0.6 ? 1 : 0.7, flags: F.emissive | F.wobble }));
-    for (let i = start; i < B.solid.length; i += 11) B.solid[i + 1] -= fr;
+    put(B => {
+      const steps = Math.ceil(fr / sp);
+      for (let i = 0; i <= steps; i++) B.surfel([Math.sin(i / steps * 2) * fr * 0.05, -(i / steps) * fr, 0], [0, 0, 1], sp * 0.9, M.land, 0.55, body, F.twoSided | F.wobble);
+      for (const [lx, ly] of [[-0.22, -0.38], [0.22, -0.55]]) ball(B, body, 0.17 * fr, sp * 0.7, () => ({ mat: M.land, alb: 0.62 }), [lx * fr, ly * fr, 0]);
+      ball(B, body, 0.3 * fr, sp * 0.6, d => ({ mat, alb: dot(d, norm([-0.4, -0.6, 0.7])) > 0.6 ? 1 : 0.7, flags: F.emissive | F.wobble }), [0, -fr, 0]);
+    });
     B.glowAt([0, -fr, 0], fr * 1.2, (glowOf[mat] ?? [1, 1, 1]).map(c => c * 0.45) as V3, body, G.gate | G.wobble, rand());
     // A few start in bloom, so the garden is something on arrival.
     const blooming = flowers.length % 3 === 0;
@@ -379,13 +380,15 @@ const plantGarden = (B: Builder, ctx: Ctx, blips: Blip[]): Garden | null => {
   const gardeners: Gardener[] = [];
   for (const mat of [M.blip, M.teal]) {
     const r = 22 * s * kz;
-    const parts = buildBlip(B, ctx, r, z, mat, rand);
+    const parts = buildBlip(B, ctx, r, spot.pos[1], z, mat, rand);
     const blip = blips.length;
     blips.push({ ...newBlip(parts.body, parts.arms, r, -2, -1, rand), mode: 'sit' });
     // A watering can in its right hand, its spout pouring a stream when tipped.
     const can = B.body({ kind: 'can', name: 'watering can', pos: [0, 0, 0], attach: { parent: parts.arms[1], offset: [0.48 * r, 0.24 * r, 0.14 * r] } });
-    sphere(B, can, 0.21 * r, sp * 0.6, d => ({ mat: M.metal, alb: d[1] < -0.6 ? 0.9 : 0.6 }));
-    for (let i = 0; i < 5; i++) B.surfel([0.14 * r + i * 0.07 * r, -0.04 * r - i * 0.045 * r, 0], [0, 0, 1], sp * 0.8, M.metal, 0.7, can, F.twoSided);
+    put(B => {
+      sphere(B, can, 0.21 * r, sp * 0.6, d => ({ mat: M.metal, alb: d[1] < -0.6 ? 0.9 : 0.6 }));
+      for (let i = 0; i < 5; i++) B.surfel([0.14 * r + i * 0.07 * r, -0.04 * r - i * 0.045 * r, 0], [0, 0, 1], sp * 0.8, M.metal, 0.7, can, F.twoSided);
+    });
     const water = B.body({ kind: 'water', name: 'water', pos: [0, 0, 0], base: rotZ(1.15), attach: { parent: can, offset: [0.44 * r, -0.24 * r, 0] }, params: [0, 0, 0, 0] });
     for (let i = 0; i < 16; i++) B.glowAt([0, (rand() - 0.5) * r * 0.06, (rand() - 0.5) * r * 0.06], r * 0.08, [0.45, 0.75, 1], water, G.stream | G.gate, rand(), r * 1.1);
     const n = norm([(rand() - 0.5) * 0.9, -1, 0.35]);
