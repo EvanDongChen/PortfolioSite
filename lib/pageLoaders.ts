@@ -21,6 +21,7 @@ const loader = (fetch: () => Promise<PageModule>): PageLoader => {
 };
 
 export const loadAquarium = loader(() => import('../pages/App'));
+export const loadReef = loader(() => import('../pages/PixelApp'));
 export const loadPond = loader(() => import('../pages/PondApp'));
 export const loadShrine = loader(() => import('../pages/ShrineApp'));
 export const loadSpace = loader(() => import('../pages/SpaceApp'));

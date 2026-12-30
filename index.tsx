@@ -1,9 +1,8 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
-import PixelApp from './pages/PixelApp';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { PerformanceProvider } from './contexts/PerformanceContext';
-import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden, loadMoon, loadHeist, PageLoader } from './lib/pageLoaders';
+import { loadAquarium, loadReef, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden, loadMoon, loadHeist, PageLoader } from './lib/pageLoaders';
 import { initAnalytics } from './lib/analytics';
 import './index.css';
 
@@ -11,93 +10,42 @@ initAnalytics();
 
 /**
  * A page that's there at once if its code has been fetched, as it has behind a
- * transition's cover. React's own `lazy` puts its fallback up first whatever
- * happens, and then leaves it up for 300 ms.
+ * transition's cover, and a plain colour until it's in otherwise. React's own
+ * `lazy` would do, but it leaves its fallback up for 300 ms however soon the code comes.
  */
-const onDemand = (load: PageLoader): React.FC => {
-  const Later = lazy(load);
-  return () => {
-    const [Here] = useState<React.ComponentType>(() => load.page ?? Later);
-    return <Here />;
-  };
+const onDemand = (load: PageLoader, colour: string): React.FC => () => {
+  const [Here, setHere] = useState(() => load.page);
+  useEffect(() => {
+    if (!Here) load().then(loaded => setHere(() => loaded.default));
+  }, [Here]);
+  return Here ? <Here /> : <div className={`min-h-screen ${colour}`} />;
 };
 
-// The reef is bundled with the entry; every other page's code is fetched when it's
-// needed (a visit opens on deep space, see ThemeContext).
-const App = onDemand(loadAquarium);
-const PondApp = onDemand(loadPond);
-const ShrineApp = onDemand(loadShrine);
-const SpaceApp = onDemand(loadSpace);
-const SkyApp = onDemand(loadSky);
-const HotpotApp = onDemand(loadHotpot);
-const GoldenApp = onDemand(loadGolden);
-const MoonApp = onDemand(loadMoon);
-const HeistApp = onDemand(loadHeist);
+// Every page's code is fetched when it's needed. A visit opens on deep space (see
+// ThemeContext), whose files index.html asks for ahead of time (vite.config.ts).
+const App = onDemand(loadAquarium, 'bg-[#000428]');
+const PixelApp = onDemand(loadReef, 'bg-[#050d14]');
+const PondApp = onDemand(loadPond, 'bg-[#0b1a14]');
+const ShrineApp = onDemand(loadShrine, 'bg-[#0a1022]');
+const SpaceApp = onDemand(loadSpace, 'bg-[#04030a]');
+const SkyApp = onDemand(loadSky, 'bg-[#7eb8ea]');
+const HotpotApp = onDemand(loadHotpot, 'bg-[#1e0406]');
+const GoldenApp = onDemand(loadGolden, 'bg-[#ffe62a]');
+const MoonApp = onDemand(loadMoon, 'bg-[#061a86]');
+const HeistApp = onDemand(loadHeist, 'bg-[#e60012]');
 
 const Page: React.FC = () => {
   const { isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode, isGoldenMode, isMoonMode, isHeistMode } = useTheme();
-  if (isHeistMode) {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#e60012]" />}>
-        <HeistApp />
-      </Suspense>
-    );
-  }
-  if (isMoonMode) {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#061a86]" />}>
-        <MoonApp />
-      </Suspense>
-    );
-  }
-  if (isGoldenMode) {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#ffe62a]" />}>
-        <GoldenApp />
-      </Suspense>
-    );
-  }
-  if (isHotpotMode) {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#1e0406]" />}>
-        <HotpotApp />
-      </Suspense>
-    );
-  }
-  if (isSkyMode) {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#7eb8ea]" />}>
-        <SkyApp />
-      </Suspense>
-    );
-  }
-  if (isSpaceMode) {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#04030a]" />}>
-        <SpaceApp />
-      </Suspense>
-    );
-  }
-  if (isShrineMode) {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#0a1022]" />}>
-        <ShrineApp />
-      </Suspense>
-    );
-  }
-  if (isPondMode) {
-    return (
-      <Suspense fallback={<div className="min-h-screen bg-[#0b1a14]" />}>
-        <PondApp />
-      </Suspense>
-    );
-  }
+  if (isHeistMode) return <HeistApp />;
+  if (isMoonMode) return <MoonApp />;
+  if (isGoldenMode) return <GoldenApp />;
+  if (isHotpotMode) return <HotpotApp />;
+  if (isSkyMode) return <SkyApp />;
+  if (isSpaceMode) return <SpaceApp />;
+  if (isShrineMode) return <ShrineApp />;
+  if (isPondMode) return <PondApp />;
   if (isPixelMode) return <PixelApp />;
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-[#000428]" />}>
-      <App />
-    </Suspense>
-  );
+  return <App />;
 };
 
 const rootElement = document.getElementById('root');

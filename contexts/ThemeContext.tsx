@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useCallback, useLayoutEffect, ReactNode } from 'react';
-import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden, loadMoon, loadHeist } from '../lib/pageLoaders';
+import { loadAquarium, loadReef, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden, loadMoon, loadHeist } from '../lib/pageLoaders';
 import { coverFirstLoad, movePage } from '../lib/pageTransition';
 import { track } from '../lib/analytics';
 
@@ -54,6 +54,7 @@ let pendingScrollY: number | null = null;
 /** The page's code and its lettering, fetched while the transition is covering the screen. */
 const preparePage = async (page: Page) => {
   if (page === 'reef') {
+    await loadReef();
     await Promise.all([document.fonts?.load("16px 'Press Start 2P'"), document.fonts?.load("16px 'VT323'")]);
   } else if (page === 'pond') {
     await loadPond();
