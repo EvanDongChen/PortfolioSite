@@ -1,7 +1,6 @@
 import React from 'react';
 import { DAYS, timeOfDay, useNow } from '../../lib/calendar';
-import { NAV, useMenu, useSection } from '../../lib/sections';
-import { cutTo } from './CutIn';
+import { NAV, goTo, useMenu, useSection } from '../../lib/sections';
 import Ransom from './Ransom';
 
 interface Props {
@@ -35,7 +34,7 @@ const HeistHeader: React.FC<Props> = today => {
       <header className={`ui-content h-header ${section === 'home' ? 'is-home' : ''}`}>
         <nav className="h-nav" aria-label="Main">
           {NAV.map(({ id, name }) => (
-            <a key={id} href={`#${id}`} onClick={e => cutTo(e, id)} aria-current={section === id ? 'true' : undefined} tabIndex={section === 'home' ? -1 : undefined}><span>{name}</span></a>
+            <a key={id} href={`#${id}`} onClick={e => goTo(e, id)} aria-current={section === id ? 'true' : undefined} tabIndex={section === 'home' ? -1 : undefined}><span>{name}</span></a>
           ))}
         </nav>
         <Today {...today} />

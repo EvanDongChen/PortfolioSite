@@ -1,53 +1,27 @@
-import React, { useRef, useState } from 'react';
-import { usePerformance } from '../../contexts/PerformanceContext';
-import { NAV } from '../../lib/sections';
+import React, { useState } from 'react';
+import { NAV, goTo } from '../../lib/sections';
 import { GitHubIcon, LinkedInIcon, MailIcon } from '../Icons';
-import { cutTo } from './CutIn';
 import { Word } from './HeistHeader';
-import { starPoints } from './Paper';
 import Ransom from './Ransom';
 
-const portrait = (world: string) => `${import.meta.env.BASE_URL}images/portraits/person-${world}.webp`;
-export const PERSON = portrait('heist');
+export const PERSON = `${import.meta.env.BASE_URL}images/portraits/person-heist.webp`;
 const MENU = NAV.filter(n => n.id !== 'home');
 
-/** Evan in three inks. Where the cursor is, a star's torn out of the print, with the photo under it. */
-const Poster: React.FC = () => {
-  const { reducedMotion } = usePerformance();
-  const box = useRef<HTMLDivElement>(null);
-  const [torn, setTorn] = useState(false);
-  const move = (e: React.PointerEvent) => {
-    const el = box.current;
-    if (!el || (reducedMotion && e.pointerType !== 'touch')) return;
-    const at = el.getBoundingClientRect();
-    el.style.setProperty('--x', `${(((e.clientX - at.left) / at.width) * 100).toFixed(2)}%`);
-    el.style.setProperty('--y', `${(((e.clientY - at.top) / at.height) * 100).toFixed(2)}%`);
-    if (!torn) setTorn(true);
-  };
-  return (
-    <div ref={box} className={`h-poster ${torn ? 'is-torn' : ''}`} onPointerMove={move} onPointerLeave={() => setTorn(false)}>
-      <i className="h-ink" aria-hidden="true" />
-      <img src={PERSON} alt="Evan Chen" draggable={false} fetchPriority="high" />
-      <span className="h-tornout" aria-hidden="true">
-        <svg viewBox="-100 -100 200 200"><polygon points={starPoints(98)} /></svg>
-      </span>
-      {torn && <img className="h-photo" src={portrait('golden')} alt="" draggable={false} />}
-    </div>
-  );
-};
-
-/** The opening: the name, the menu, Evan's poster and what he has to say. It comes on once `live`. */
+/** The opening: the name, the menu, Evan and what he has to say. It comes on once `live`. */
 const HeistHero: React.FC<{ live: boolean }> = ({ live }) => {
   const [at, setAt] = useState(0);
   return (
     <div className={`ui-content h-hero ${live ? '' : 'is-waiting'}`}>
       <h1 className="h-name"><Ransom text="Evan Chen" seed={1} /></h1>
       <p className="h-role"><span>Computer Science Student &amp; Developer</span></p>
-      <Poster />
+      <div className="h-poster">
+        <i className="h-ink" aria-hidden="true" />
+        <img src={PERSON} alt="Evan Chen" draggable={false} fetchPriority="high" />
+      </div>
 
       <nav className="h-menu h-hero-menu" aria-label="Sections">
         {MENU.map(({ id, name }, i) => (
-          <Word key={id} text={name} i={i} on={at === i} href={`#${id}`} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onClick={e => cutTo(e, id)} />
+          <Word key={id} text={name} i={i} on={at === i} href={`#${id}`} onPointerEnter={() => setAt(i)} onFocus={() => setAt(i)} onClick={e => goTo(e, id)} />
         ))}
       </nav>
 

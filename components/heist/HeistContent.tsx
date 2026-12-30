@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Scene from '../Scene';
 import Backdrops, { SetPlace } from './Backdrops';
-import CutIn from './CutIn';
 import HeistHeader from './HeistHeader';
 import HeistHero from './HeistHero';
 import { Tear } from './Paper';
@@ -39,7 +38,6 @@ const HeistContent: React.FC<{ live: boolean }> = ({ live }) => {
         <Scene id="skills" className="h-section h-skills"><SetPlace set="skills" behind=".h-skill-star" /><Tear /><Skills /></Scene>
         <Scene id="contact" className="h-section h-contact"><SetPlace set="contact" /><Tear /><Contact /></Scene>
       </main>
-      <CutIn />
     </>
   );
 };
