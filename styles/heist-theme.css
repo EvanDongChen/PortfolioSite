@@ -1,4 +1,11 @@
-/* The heist (pages/HeistApp.tsx). */
+/* The heist (pages/HeistApp.tsx): red, black and white, cut out with scissors
+   and stuck down crooked, with a little cyan and yellow. Its own components use
+   h- classes; the site's shared buttons and panels are restyled at the foot,
+   under html.heist-theme. The sets behind it are painted (lib/heist/sets.ts).
+
+   Lettering: headings and menus are ransom notes (lib/heist/letters.ts),
+   cut from Alfa Slab One, Anton and Inter Tight Black; Anton does the labels.
+   What moves does it in few drawings, like a cartoon: steps(), not glides. */
 
 @font-face {
   font-family: 'Heist Slab';
@@ -17,5 +24,464 @@
   src: url('/fonts/inter-tight-900.woff2') format('woff2');
 }
 
-html.heist-theme, html.heist-theme body { background: #e60012 !important; }
-.h-section { min-height: 100vh; color: #fff; }
+html.heist-theme {
+  --red: #e60012;
+  --dark: #b8000e;
+  --ink: #0a0a0b;
+  --coal: #1b1b1f;
+  --white: #fff;
+  --grey: #c9c9d0;
+  --cyan: #2ff3ff;
+  --yellow: #ffe500;
+  --tall: 400 1em 'Heist Tall', Impact, sans-serif;
+  --heavy: 900 1em 'Heist Black', 'Arial Black', sans-serif;
+  --snap: cubic-bezier(0.15, 0.95, 0.25, 1);
+  background: var(--red) !important;
+}
+html.heist-theme body { background: none !important; }
+html.heist-theme ::selection { background: var(--yellow); color: #000; }
+
+.h-page { position: relative; min-height: 100vh; overflow-x: clip; color: var(--white); }
+.h-page a:focus-visible,
+.h-page button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+
+.h-section { position: relative; min-height: 100vh; min-height: 100svh; }
+.h-set { position: absolute; inset: 0; overflow: clip; }
+.h-set canvas { position: sticky; top: 0; display: block; width: 100%; height: min(100%, 100vh); height: min(100%, 100svh); }
+.h-wrap { position: relative; width: min(1560px, 100% - 220px); margin: 0 auto; }
+
+/* --- letters out of a ransom note ------------------------------------------------------------------------- */
+
+/* An em is a capital's height. The letters laid out here aren't seen: the canvas over them is. */
+.h-ransom { position: relative; display: inline-block; line-height: 1; }
+.h-ransom canvas { position: absolute; width: calc(100% + 0.68em); height: calc(100% + 0.68em); max-width: none; pointer-events: none; }
+.h-cut { display: block; color: transparent; user-select: none; }
+.h-cut [data-word] { display: inline-block; height: 1.24em; vertical-align: top; white-space: nowrap; }
+.h-cut [data-word] + [data-word] { margin-left: 0.16em; }
+.h-cut [data-word] > span { display: inline-block; line-height: 0; }
+
+/* --- boxes with a white edge, no two sides alike ------------------------------------------------------------ */
+
+.h-box { position: relative; isolation: isolate; }
+.h-box::before, .h-box::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.h-box::before { background: var(--white); clip-path: polygon(0 12px, 100% 0, calc(100% - 16px) 100%, 13px calc(100% - 9px)); }
+.h-box::after { background: var(--ink); clip-path: polygon(8px 18px, calc(100% - 10px) 7px, calc(100% - 21px) calc(100% - 7px), 18px calc(100% - 15px)); }
+
+/* --- the header: the sections, and today -------------------------------------------------------------------- */
+
+.h-header { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.h-header > * { pointer-events: auto; }
+.h-nav { position: relative; display: flex; align-items: center; height: 58px; padding: 0 58px 8px 22px; font: var(--tall); font-size: 1.12rem; letter-spacing: 0.035em; text-transform: uppercase; transform: rotate(-1deg) translateY(-3px); transform-origin: 0 0; transition: translate 0.3s var(--snap); }
+.h-nav::before, .h-nav::after { content: ''; position: absolute; z-index: -1; inset: 0 0 0 -20px; }
+.h-nav::before { background: var(--white); clip-path: polygon(0 0, 100% 0, calc(100% - 30px) calc(100% - 6px), 38% 100%, 0 calc(100% - 3px)); }
+.h-nav::after { background: var(--ink); clip-path: polygon(0 0, calc(100% - 9px) 0, calc(100% - 36px) calc(100% - 12px), 38% calc(100% - 5px), 0 calc(100% - 9px)); }
+.h-nav a { position: relative; padding: 0.24em 0.78em; color: var(--white); }
+.h-nav a::before { content: ''; position: absolute; inset: -0.06em 0.05em -0.02em; background: var(--red); clip-path: polygon(6% 12%, 100% 0, 95% 92%, 0 100%); opacity: 0; }
+.h-nav a:hover::before { opacity: 1; }
+.h-nav a[aria-current]::before { opacity: 1; background: var(--white); rotate: -4deg; }
+.h-nav a[aria-current] { color: var(--red); }
+.h-nav a span { position: relative; }
+.is-home .h-nav { translate: 0 -130%; }
+
+.h-today { position: relative; display: grid; grid-template: auto auto / auto auto auto; column-gap: 12px; align-items: center; padding: 10px 24px 0 0; line-height: 1; }
+.h-date { grid-area: 1 / 1 / 3 / 2; font-size: 2.35rem; transform: rotate(-4deg); }
+.h-day { grid-area: 1 / 2; padding: 0.12em 0.5em 0.14em; font: var(--tall); font-size: 1.2rem; line-height: 1.2; letter-spacing: 0.04em; color: var(--ink); background: var(--white); outline: 3px solid var(--ink); transform: rotate(3deg); }
+.h-time { grid-area: 2 / 2; margin-top: 7px; padding: 0.24em 0.7em 0.28em; font: var(--tall); font-size: 0.86rem; line-height: 1.2; letter-spacing: 0.05em; white-space: nowrap; background: var(--ink); transform: rotate(-2deg); }
+.h-eye { grid-area: 1 / 3 / 3 / 4; width: 58px; height: 44px; transition: transform 0.2s var(--snap); }
+.h-eye:hover { transform: scale(1.16) rotate(-6deg); }
+.h-eye svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.h-eye path { fill: var(--ink); stroke: var(--white); stroke-width: 2.5; }
+.h-eye polygon { fill: var(--white); }
+.h-eye:hover polygon, .h-eye[aria-pressed='true'] polygon { fill: var(--yellow); }
+
+.h-burger { display: none; }
+.h-sheet { position: fixed; inset: 0; z-index: 39; display: grid; place-items: center; background: var(--red); clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); visibility: hidden; transition: clip-path 0.28s var(--snap), visibility 0s 0.28s; }
+.h-sheet.is-open { clip-path: polygon(0 0, 100% 0, 100% 130%, 0 100%); visibility: visible; transition-delay: 0s; }
+
+/* --- the menu ------------------------------------------------------------------------------------------------ */
+
+.h-menu { display: flex; flex-direction: column; align-items: flex-start; }
+.h-word { position: relative; display: block; transform: rotate(var(--tilt, -4deg)) scale(var(--big, 1)); transform-origin: 0 60%; transition: transform 0.16s var(--snap); }
+.h-word:nth-child(5n + 1) { --tilt: -5deg; }
+.h-word:nth-child(5n + 2) { --tilt: -1.5deg; margin-left: 0.7em; }
+.h-word:nth-child(5n + 3) { --tilt: -4.5deg; margin-left: 0.15em; }
+.h-word:nth-child(5n + 4) { --tilt: 1.5deg; margin-left: 1.3em; }
+.h-word:nth-child(5n + 5) { --tilt: -3deg; margin-left: 0.4em; }
+.h-word.is-on { --big: 1.2; z-index: 1; }
+.h-shard { position: absolute; inset: -0.2em -0.85em -0.24em -0.75em; transform: scale(0.2, 0); transform-origin: 20% 60%; transition: transform 0.14s steps(3); }
+.h-shard:nth-child(1) { background: var(--cyan); clip-path: polygon(0 62%, 30% 12%, 100% 16%, 82% 52%, 97% 82%, 40% 74%, 22% 100%); }
+.h-shard:nth-child(2) { background: var(--ink); clip-path: polygon(3% 34%, 60% 14%, 97% 26%, 88% 86%, 30% 90%, 6% 84%); }
+.h-shard:nth-child(3) { background: var(--red); clip-path: polygon(8% 52%, 56% 26%, 90% 30%, 82% 76%, 34% 80%, 12% 76%); }
+.h-word.is-on .h-shard { transform: none; }
+
+/* --- the opening ----------------------------------------------------------------------------------------------- */
+
+/* Laid out in hundredths of the window, whichever way it's shorter, leaving room for the buttons down the right. */
+.h-hero { --u: min((100vw - 90px) / 100, 1.78vh); --u: min((100vw - 90px) / 100, 1.78svh); position: relative; width: calc(100% - 78px); height: 100vh; height: 100svh; min-height: 560px; max-height: 1300px; overflow: hidden; overflow: clip; }
+.h-hero > * { position: absolute; }
+.h-name { left: calc(50% - var(--u) * 47.5); top: calc(var(--u) * 5.2); font-size: calc(var(--u) * 8.9); white-space: nowrap; transform: rotate(-4deg); transform-origin: 0 50%; }
+.h-role { left: calc(50% - var(--u) * 46); top: calc(var(--u) * 17); padding: 0.5em 1.5em 0.55em 1.1em; font: var(--tall); font-size: calc(var(--u) * 1.62); line-height: 1.1; letter-spacing: 0.045em; text-transform: uppercase; color: var(--ink); transform: rotate(-3deg); }
+.h-role::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--white); clip-path: polygon(0 8%, 100% 0, 97.5% 100%, 1% 92%); }
+.h-poster { left: calc(50% + var(--u) * 0.5); bottom: calc(var(--u) * -1.5); width: calc(var(--u) * 50); aspect-ratio: 1; }
+.h-poster > * { position: absolute; }
+.h-poster img { inset: 0; width: 100%; height: 100%; max-width: none; }
+.h-ink { left: 26%; top: 6%; width: 52%; aspect-ratio: 1; }
+.h-photo { clip-path: polygon(calc(var(--x) + 0.00em) calc(var(--y) + -9.40em), calc(var(--x) + 2.65em) calc(var(--y) + -3.65em), calc(var(--x) + 8.94em) calc(var(--y) + -2.90em), calc(var(--x) + 4.29em) calc(var(--y) + 1.39em), calc(var(--x) + 5.53em) calc(var(--y) + 7.60em), calc(var(--x) + 0.00em) calc(var(--y) + 4.51em), calc(var(--x) + -5.53em) calc(var(--y) + 7.60em), calc(var(--x) + -4.29em) calc(var(--y) + 1.39em), calc(var(--x) + -8.94em) calc(var(--y) + -2.90em), calc(var(--x) + -2.65em) calc(var(--y) + -3.65em)); }
+.h-tornout { left: var(--x); top: var(--y); width: 21.6em; height: 21.6em; margin: -10.8em 0 0 -10.8em; opacity: 0; }
+.h-tornout svg { width: 100%; height: 100%; overflow: visible; }
+.h-tornout polygon { fill: var(--white); stroke: var(--ink); stroke-width: 4; }
+.is-torn .h-tornout { opacity: 1; }
+
+.h-hero-menu { left: calc(50% - var(--u) * 45); top: calc(var(--u) * 22.6); font-size: calc(var(--u) * 3.85); gap: 0.1em; }
+
+.h-talk { left: calc(50% - var(--u) * 14); bottom: calc(var(--u) * 1.6 + 62px); width: calc(var(--u) * 57); }
+.h-talk-name { position: absolute; z-index: 1; left: 1.1em; top: -0.86em; font-size: calc(var(--u) * 2.3); transform: rotate(-6deg); }
+.h-talk-text { position: relative; padding: 2.5em 3.2em 1.9em 3em; font-size: max(13px, calc(var(--u) * 0.98)); font-weight: 500; line-height: 1.6; }
+.h-talk-text a { color: var(--yellow); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+.h-links { position: absolute; right: 2.6em; bottom: -0.9em; display: flex; gap: 0.5em; font: var(--tall); font-size: max(15px, calc(var(--u) * 1.15)); letter-spacing: 0.04em; }
+.h-links a { position: relative; display: flex; align-items: center; gap: 0.45em; padding: 0.32em 0.95em 0.36em 0.75em; color: var(--ink); background: var(--white); outline: 3px solid var(--ink); }
+.h-links a:nth-child(1) { transform: rotate(-2deg); } .h-links a:nth-child(2) { transform: rotate(1.5deg); } .h-links a:nth-child(3) { transform: rotate(-1deg); }
+.h-links a:hover, .h-links a:focus-visible { color: var(--white); background: var(--red); }
+.h-links svg { width: 1.05em; height: 1.05em; }
+
+/* --- headings ----------------------------------------------------------------------------------------------------- */
+
+.h-title { position: relative; z-index: 1; width: max-content; max-width: 100%; margin: 0; font-size: clamp(3.4rem, 5.9vw, 7rem); line-height: 1; transform: rotate(-4deg); transform-origin: 0 100%; }
+
+/* --- the projects ---------------------------------------------------------------------------------------------------- */
+
+.h-case { --files: clamp(340px, 29vw, 470px); display: grid; grid-template-columns: minmax(0, 1fr) var(--files); grid-template-rows: auto auto 1fr; grid-template-areas: 'title files' 'wall files' 'info files'; column-gap: clamp(48px, 5vw, 96px); min-height: 100vh; min-height: 100svh; padding: 92px 0 100px; }
+.h-case .h-title { grid-area: title; }
+.h-wall { grid-area: wall; position: relative; z-index: 1; justify-self: center; width: min(88%, 860px, max(520px, (100vh - 470px) * 1.72)); margin-top: 4px; touch-action: pan-y; }
+.h-pile { position: relative; aspect-ratio: 16 / 9.7; }
+.h-card { position: absolute; inset: 0; padding: 13px; background: var(--white); outline: 4px solid var(--ink); transform: translate(calc(var(--age) * var(--way) * 2.6%), calc(var(--age) * 1.5%)) rotate(calc(var(--tilt) + var(--age) * var(--way) * 3.4deg)); transition: transform 0.3s var(--snap); }
+.h-card img { width: 100%; height: 100%; object-fit: cover; }
+.h-card.is-falling { opacity: 0; }
+.h-pile.is-empty .h-card { opacity: 0; }
+.h-card-number { position: absolute; left: -14px; top: -16px; padding: 0.06em 0.34em 0.1em; font: var(--tall); font-size: 2.6rem; line-height: 1.1; color: var(--white); background: var(--ink); outline: 4px solid var(--white); transform: rotate(-8deg); }
+.h-card-star { position: absolute; right: -24px; bottom: -20px; width: 78px; height: 78px; background: var(--yellow); clip-path: polygon(50% 0, 62% 34%, 98% 35%, 70% 57%, 80% 91%, 50% 71%, 20% 91%, 30% 57%, 2% 35%, 38% 34%); transform: rotate(12deg); }
+
+/* The dagger's point is at the middle of this, whatever it's drawn at. */
+.h-stab { position: absolute; left: 86%; top: 8%; width: 0; height: 0; font-size: clamp(9px, 0.82vw, 13px); }
+.h-dagger { position: absolute; left: -4.6em; top: -23em; width: 9.2em; height: 23.35em; transform: rotate(25deg); transform-origin: 50% 98.5%; }
+.h-dagger svg { width: 100%; height: 100%; overflow: visible; }
+.h-dagger-shadow { transform: rotate(47deg) scale(0.98); }
+.h-dagger-shadow path { fill: rgb(0 0 0 / 0.45); }
+.h-crack { position: absolute; left: -4.4em; top: -4.4em; width: 8.8em; height: 8.8em; }
+.h-crack polygon { fill: var(--ink); }
+.h-dg-edge { fill: var(--ink); stroke: var(--white); stroke-width: 5; paint-order: stroke; }
+.h-dg-light { fill: #f4f4f6; } .h-dg-shade { fill: #9a9aa4; } .h-dg-red { fill: var(--red); } .h-dg-gold { fill: var(--yellow); }
+
+.h-step { position: absolute; top: 50%; z-index: 2; width: 86px; height: 120px; margin-top: -50px; padding: 8px; transition: transform 0.14s steps(3); }
+.h-step svg { width: 100%; height: 100%; overflow: visible; }
+.h-step path { fill: var(--white); stroke: var(--ink); stroke-width: 9; paint-order: stroke; stroke-linejoin: miter; }
+.h-step.is-prev { left: -104px; transform: scaleX(-1); }
+.h-step.is-next { right: -104px; }
+.h-step:hover { transform: translateX(8px) scale(1.12); }
+.h-step.is-prev:hover { transform: scaleX(-1) translateX(8px) scale(1.12); }
+.h-step:hover path, .h-step:focus-visible path { fill: var(--cyan); }
+.h-step:disabled { opacity: 0.25; pointer-events: none; }
+
+.h-info { grid-area: info; position: relative; z-index: 2; align-self: start; margin: -10px 0 0 1%; }
+.h-info h3 { position: relative; z-index: 1; margin: 0 0 -0.52em 0.2em; font-size: clamp(2.1rem, 3.1vw, 3.6rem); line-height: 1; transform: rotate(-2.5deg); transform-origin: 0 100%; }
+.h-info h3.is-long { font-size: clamp(1.7rem, 2.25vw, 2.7rem); }
+.h-info-body { padding: 46px 48px 30px 40px; font-size: 1rem; line-height: 1.6; }
+.h-info-body p { max-width: 62em; }
+.h-tags { display: flex; flex-wrap: wrap; gap: 7px 8px; margin: 14px 0 0; }
+.h-tags li { padding: 0.14em 0.62em 0.18em; font: var(--tall); font-size: 0.98rem; line-height: 1.3; letter-spacing: 0.035em; color: var(--ink); background: var(--white); }
+.h-tags li:nth-child(3n + 1) { transform: rotate(-1.5deg); } .h-tags li:nth-child(3n + 2) { transform: rotate(1deg); } .h-tags li:nth-child(4n + 3) { color: var(--white); background: var(--red); }
+.h-cta { position: absolute; right: 26px; bottom: -36px; display: inline-flex; align-items: center; gap: 0.4em; padding: 0.24em 0.95em 0.3em 0.75em; font: var(--tall); font-size: 1.9rem; line-height: 1.25; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink); isolation: isolate; transform: rotate(-3deg); transition: transform 0.14s steps(3); }
+.h-cta::before, .h-cta::after { content: ''; position: absolute; z-index: -1; inset: -7px -9px; background: var(--ink); clip-path: polygon(0 10%, 98% 0, 100% 88%, 3% 100%); }
+.h-cta::after { inset: -1px -3px; background: var(--yellow); }
+.h-cta:hover, .h-cta:focus-visible { color: var(--white); transform: rotate(1deg) scale(1.1); }
+.h-cta:hover::after, .h-cta:focus-visible::after { background: var(--red); }
+
+/* The files, down a red side of the wall. */
+.h-side { position: absolute; top: 0; bottom: 0; right: -60vw; width: calc(60vw + var(--files) + 46px); background: var(--red); clip-path: polygon(130px 0, 100% 0, 100% 100%, 0 100%, 74px 62%, 30px 40%); }
+.h-side-edge { background: var(--white); translate: -9px 0; }
+.h-files { grid-area: files; position: relative; display: flex; flex-direction: column; gap: 12px; height: clamp(540px, 100vh - 176px, 880px); }
+.h-search { display: flex; align-items: center; gap: 0.7em; padding: 0.68em 1.1em; color: var(--ink); background: var(--white); outline: 4px solid var(--ink); transform: rotate(-0.7deg); }
+.h-search input { flex: 1; min-width: 0; font-size: 1rem; color: var(--ink); background: none; border: 0; outline: 0; }
+.h-search input::placeholder { color: #6b6b74; }
+.h-files:has(.h-search input:focus-visible) .h-search { outline-color: var(--yellow); }
+.h-genres { display: flex; gap: 7px; font: var(--tall); font-size: 1.04rem; letter-spacing: 0.03em; }
+.h-genres button { flex: 1 1 auto; padding: 0.28em 0.6em 0.34em; white-space: nowrap; background: var(--ink); }
+.h-genres button:nth-child(odd) { transform: rotate(-1.6deg); } .h-genres button:nth-child(even) { transform: rotate(1.2deg); }
+.h-genres button:hover { color: var(--cyan); }
+.h-genres button[aria-pressed='true'] { color: var(--red); background: var(--white); outline: 3px solid var(--ink); }
+.h-genres button:disabled { opacity: 0.4; }
+.h-genres small { font-size: 0.78em; opacity: 0.8; }
+
+.h-files ul { position: relative; flex: 1; min-height: 0; overflow: hidden auto; margin-left: -30px; padding: 6px 14px 14px 30px; scrollbar-width: thin; scrollbar-color: var(--white) transparent; overscroll-behavior: contain; }
+.h-files li + li { margin-top: 7px; }
+.h-files li button { position: relative; display: grid; grid-template-columns: 46px 88px 1fr; align-items: center; width: 100%; height: 66px; padding-right: 34px; text-align: left; isolation: isolate; transition: transform 0.12s steps(3); }
+.h-files li button::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--ink); clip-path: polygon(0 5px, 100% 0, calc(100% - 9px) 100%, 7px calc(100% - 3px)); }
+.h-files li:nth-child(even) button::before { clip-path: polygon(8px 0, calc(100% - 7px) 4px, 100% calc(100% - 3px), 0 100%); }
+.h-files li button > b { font: var(--tall); font-size: 1.5rem; line-height: 1; text-align: center; color: var(--red); }
+.h-files li button:hover { transform: translateX(-7px); }
+.h-files li button:hover::before { background: #2a2a30; }
+.h-thumb { height: 52px; overflow: hidden; background: var(--white); clip-path: polygon(0 4%, 97% 0, 100% 96%, 4% 100%); padding: 3px; }
+.h-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.h-row { min-width: 0; padding-left: 13px; }
+.h-row-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--tall); font-size: 1.16rem; line-height: 1.35; letter-spacing: 0.03em; }
+.h-row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; line-height: 1.45; color: var(--grey); }
+.h-star { position: absolute; right: 13px; top: 9px; width: 19px; height: 19px; background: var(--yellow); clip-path: polygon(50% 0, 62% 34%, 98% 35%, 70% 57%, 80% 91%, 50% 71%, 20% 91%, 30% 57%, 2% 35%, 38% 34%); }
+.h-files li button[aria-pressed='true'] { color: var(--ink); transform: translateX(-20px) rotate(-1.4deg); }
+.h-files li button[aria-pressed='true']::before { background: linear-gradient(var(--white), var(--white)) 0 0 / calc(100% - 7px) calc(100% - 6px) no-repeat, var(--cyan); }
+.h-files li button[aria-pressed='true'] small { color: #3c3c44; }
+.h-files li button[aria-pressed='true'] .h-star { background: var(--red); }
+.h-files-none { position: absolute; margin-top: 124px; padding: 0.9em 1.2em; background: var(--ink); }
+.h-files-none button { font-weight: 600; color: var(--yellow); text-decoration: underline; }
+
+/* --- the jobs, as a group chat ------------------------------------------------------------------------------------------- */
+
+.h-p-ink { fill: #0a0a0b; } .h-p-white { fill: #fff; } .h-p-grey { fill: #c9c9d0; } .h-p-red { fill: #e60012; } .h-p-cyan { fill: #2ff3ff; } .h-p-yellow { fill: #ffe500; }
+
+.h-chat { padding: 96px 0 130px; }
+.h-thread { position: relative; margin-top: 26px; }
+.h-thread-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.h-thread-line polygon { fill: var(--ink); } .h-thread-line polygon:first-child { fill: var(--white); }
+.h-thread ol { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(28px, 4vw, 80px); }
+.h-job { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 26px; align-content: start; }
+.h-job.is-right { grid-template-columns: minmax(0, 1fr) 104px; margin-top: -84px; }
+.h-job:nth-child(1) { grid-row: 1 / span 2; }
+.h-job:nth-child(3) { grid-column: 2; margin-top: 46px; }
+.h-sender { position: relative; grid-area: 1 / 1; width: 104px; height: 104px; transform: rotate(-5deg) skewX(-4deg); background: var(--white); outline: 5px solid var(--ink); padding: 5px; }
+.h-sender svg { display: block; width: 100%; height: 100%; }
+.is-right .h-sender { grid-area: 1 / 2; transform: rotate(6deg) skewX(4deg); }
+.h-job-head { grid-area: 1 / 2; align-self: center; line-height: 1.2; }
+.is-right .h-job-head { grid-area: 1 / 1; text-align: right; }
+.h-job h3 { position: relative; display: inline-block; padding: 0.08em 0.5em 0.14em; font: var(--tall); font-size: clamp(1.7rem, 2.3vw, 2.5rem); line-height: 1.2; letter-spacing: 0.02em; text-transform: uppercase; background: var(--ink); outline: 4px solid var(--white); transform: rotate(-2deg); }
+.is-right h3 { transform: rotate(1.6deg); }
+.h-job-head p { width: max-content; max-width: 100%; margin-top: 8px; padding: 0.14em 0.7em; font-size: 1rem; font-weight: 600; background: var(--ink); }
+.h-job-head .h-job-dates { margin-top: 0; font: var(--tall); font-size: 1.05rem; line-height: 1.45; letter-spacing: 0.05em; color: var(--yellow); }
+.is-right .h-job-head p { margin-left: auto; }
+.h-job > ul { grid-column: 1 / -1; display: grid; gap: 9px; margin: 22px 0 0 62px; justify-items: start; }
+.is-right > ul { margin: 22px 62px 0 0; justify-items: end; }
+.h-job > ul > li { position: relative; isolation: isolate; padding: 0.86em 1.9em 0.94em 2.5em; font-size: 0.97rem; font-weight: 500; line-height: 1.5; }
+.h-job > ul > li::before, .h-job > ul > li::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.h-job > ul > li::before { background: var(--white); clip-path: polygon(20px 3px, 100% 0, calc(100% - 13px) 100%, 24px calc(100% - 2px), 21px 60%, 0 50%, 20px 40%); }
+.h-job > ul > li::after { background: var(--ink); clip-path: polygon(25px 8px, calc(100% - 7px) 5px, calc(100% - 18px) calc(100% - 6px), 29px calc(100% - 7px), 26px calc(60% - 1px), 11px 50%, 25px calc(40% + 1px)); }
+.h-job > ul > li:nth-child(even) { margin-left: 26px; }
+.is-right > ul > li:nth-child(even) { margin: 0 26px 0 0; }
+.is-right > ul > li { padding: 0.86em 2.5em 0.94em 1.9em; color: var(--ink); }
+.is-right > ul > li::before { background: var(--ink); clip-path: polygon(0 2px, calc(100% - 20px) 0, calc(100% - 21px) 40%, 100% 50%, calc(100% - 20px) 60%, calc(100% - 24px) 100%, 13px calc(100% - 1px)); }
+.is-right > ul > li::after { background: var(--white); clip-path: polygon(7px 7px, calc(100% - 25px) 5px, calc(100% - 26px) calc(40% + 1px), calc(100% - 11px) 50%, calc(100% - 25px) calc(60% - 1px), calc(100% - 29px) calc(100% - 5px), 18px calc(100% - 6px)); }
+
+/* --- school, in chains ----------------------------------------------------------------------------------------------------- */
+
+.h-chains, .h-chains i, .h-chain { position: absolute; pointer-events: none; }
+.h-chains { inset: 0; overflow: clip; }
+.h-chains i, .h-chain { height: 44px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='44'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Crect x='11' y='9' width='54' height='26' rx='13' stroke='%230a0a0b' stroke-width='16'/%3E%3Crect x='11' y='9' width='54' height='26' rx='13' stroke='%23c9c9d0' stroke-width='9'/%3E%3Cpath d='M58 22H112M-38 22H16' stroke='%230a0a0b' stroke-width='18'/%3E%3Cpath d='M58 22H112M-38 22H16' stroke='%23fff' stroke-width='10'/%3E%3C/g%3E%3C/svg%3E") 0 0 / auto 100% repeat-x; }
+.h-chains i { left: -20vw; width: 140vw; transform: rotate(var(--turn)); }
+.h-chains i:nth-child(1) { top: 20%; --turn: 17deg; }
+.h-chains i:nth-child(2) { top: 70%; --turn: -11deg; height: 34px; }
+.h-chains i:nth-child(3) { top: 46%; --turn: -52deg; height: 30px; opacity: 0.8; }
+.h-school { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto 1fr; gap: 0 70px; align-items: center; min-height: 100vh; min-height: 100svh; padding: 96px 0 120px; }
+.h-school .h-title { grid-column: 1 / -1; }
+.h-rank { position: relative; justify-self: center; width: min(350px, 41vh); }
+.h-scholar { display: block; width: 100%; transform: rotate(-6deg); overflow: visible; }
+.h-grade { position: absolute; right: -58%; bottom: 1%; font-size: min(8.6rem, 16vh); white-space: nowrap; transform: rotate(-7deg); }
+.h-grade > span:last-child { position: absolute; right: 0.2em; bottom: 100%; margin-bottom: -0.1em; transform: rotate(5deg); padding: 0.02em 0.4em 0.08em; font: var(--tall); font-size: 0.34em; line-height: 1.3; letter-spacing: 0.04em; color: var(--ink); background: var(--white); outline: 4px solid var(--ink); }
+.h-chain { width: 60vw; top: 40%; }
+.h-chain:nth-last-child(2) { right: 82%; transform: rotate(9deg); transform-origin: 100% 50%; }
+.h-chain:last-child { left: 86%; top: 20%; transform: rotate(-24deg); transform-origin: 0 50%; }
+.h-school-text h3 { font-size: clamp(2.6rem, 4.6vw, 5.2rem); line-height: 1; transform: rotate(-3deg); }
+.h-degree { position: relative; z-index: 1; width: max-content; max-width: 100%; margin: 26px 0 -10px 14px; padding: 0.3em 0.9em 0.38em; font: var(--tall); font-size: clamp(1.2rem, 1.7vw, 1.7rem); line-height: 1.3; letter-spacing: 0.03em; color: var(--ink); background: var(--white); outline: 4px solid var(--ink); transform: rotate(-2deg); }
+.h-school-text dl { width: min(100%, 540px); padding: 38px 48px 28px 40px; font-size: 1.1rem; font-weight: 500; line-height: 1.75; }
+
+/* --- what I know, cut out of magazines ---------------------------------------------------------------------------------------- */
+
+.h-skills-wrap { min-height: 100vh; min-height: 100svh; padding: 96px 0 120px; }
+.h-clipboard { display: grid; grid-template-columns: minmax(0, 1fr) min(20vw, 34vh) minmax(0, 1fr); align-items: center; gap: 0 4vw; margin-top: 30px; }
+.h-skill-star { aspect-ratio: 1; }
+.h-clippings { position: relative; }
+.h-clippings h3 { width: max-content; max-width: 100%; margin: 0 0 20px; padding: 0.1em 0.7em 0.18em; font: var(--tall); font-size: clamp(1.6rem, 2.3vw, 2.5rem); line-height: 1.25; letter-spacing: 0.03em; text-transform: uppercase; color: var(--white); background: var(--red); outline: 5px solid var(--ink); transform: rotate(-2.4deg); }
+.h-clippings:last-child h3 { margin-left: auto; transform: rotate(1.8deg); }
+.h-clippings ul { display: flex; flex-wrap: wrap; align-items: center; gap: 13px 12px; }
+.h-clippings:last-child ul { justify-content: flex-end; }
+.h-clip span { display: block; padding: 0.12em 0.5em 0.18em; font-size: calc(var(--size) * clamp(1.15rem, 1.72vw, 2rem)); line-height: 1.2; white-space: nowrap; transform: rotate(var(--turn)); }
+.h-clip:nth-child(3n) span { clip-path: polygon(0 6%, 100% 0, 97% 94%, 3% 100%); }
+.h-clip.is-ink span { font: 400 1em 'Heist Slab', serif; font-size: calc(var(--size) * clamp(1.15rem, 1.72vw, 2rem)); color: var(--white); background: var(--ink); }
+.h-clip.is-line span { font-family: 'Heist Tall', sans-serif; letter-spacing: 0.03em; color: var(--ink); background: var(--white); box-shadow: inset 0 0 0 4px var(--ink); }
+.h-clip.is-red span { font-family: 'Heist Black', sans-serif; font-weight: 900; color: var(--white); background: var(--red); }
+.h-clip.is-big span { font-family: 'Heist Black', sans-serif; font-weight: 900; font-size: calc(var(--size) * clamp(1.35rem, 2.1vw, 2.4rem)); letter-spacing: -0.03em; color: var(--ink); padding-inline: 0.1em; }
+.h-clip.is-grey span { font-family: 'Heist Slab', serif; color: var(--ink); background: var(--grey); }
+.h-clip.is-ink-tall span { font-family: 'Heist Tall', sans-serif; letter-spacing: 0.03em; color: var(--white); background: var(--ink); }
+.h-clip.is-line-black span { font-family: 'Heist Black', sans-serif; font-weight: 900; color: var(--red); background: var(--white); box-shadow: inset 0 0 0 4px var(--red); }
+.h-clip.is-red-tall span { font-family: 'Heist Tall', sans-serif; letter-spacing: 0.03em; color: var(--white); background: var(--red); }
+.h-clip.is-big-tall span { font-family: 'Heist Slab', serif; font-size: calc(var(--size) * clamp(1.25rem, 2vw, 2.3rem)); color: var(--red); padding-inline: 0.1em; }
+
+/* --- the last calling card ------------------------------------------------------------------------------------------------------ */
+
+.h-contact-wrap { display: grid; justify-items: center; align-content: center; min-height: 100vh; min-height: 100svh; padding: 110px 0 34px; }
+.h-calling { position: relative; isolation: isolate; width: min(820px, 100%); padding: 58px 74px 62px; transform: rotate(-2.4deg); }
+.h-calling::before, .h-calling::after { content: ''; position: absolute; z-index: -1; inset: 0; }
+.h-calling::before { background: var(--white); clip-path: polygon(0 1.5%, 100% 0, 99% 100%, 1% 98%); }
+.h-calling::after { inset: 13px; background: var(--ink); clip-path: polygon(0 1%, 99.5% 0, 100% 99%, 0.6% 100%); }
+.h-calling h2 { margin: 0 0 0 -34px; font-size: clamp(3.4rem, 7.6vw, 6.6rem); line-height: 1; transform: rotate(-3deg); }
+.h-calling h2 .h-ransom:last-child { margin-left: 0.42em; }
+.h-calling > p { max-width: 30em; margin-top: 24px; font-size: 1.12rem; font-weight: 500; line-height: 1.6; }
+.h-lines { display: grid; gap: 15px; margin-top: 28px; }
+.h-lines a { position: relative; isolation: isolate; display: grid; grid-template-columns: 32px 92px 1fr; align-items: center; padding: 0.5em 1.2em 0.56em 1em; color: var(--ink); transition: transform 0.12s steps(3); }
+.h-lines a::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--white); clip-path: polygon(0 6%, 100% 0, 98.6% 96%, 0.8% 100%); }
+.h-lines a:nth-child(odd) { transform: rotate(-0.8deg); } .h-lines a:nth-child(even) { transform: rotate(0.7deg) translateX(14px); }
+.h-lines small { font: var(--tall); font-size: 1.15rem; letter-spacing: 0.03em; color: var(--red); }
+.h-lines b { font: var(--heavy); font-size: clamp(1.1rem, 2.1vw, 1.65rem); line-height: 1.25; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.h-line-icon { width: 24px; height: 24px; }
+.h-lines a:hover, .h-lines a:focus-visible { color: var(--white); transform: translateX(10px) rotate(-1.4deg) scale(1.03); }
+.h-lines a:hover::before, .h-lines a:focus-visible::before { background: var(--red); }
+.h-lines a:hover small, .h-lines a:focus-visible small { color: var(--white); }
+.h-contact footer { margin-top: 70px; padding: 0.3em 1em; font-size: 0.9rem; background: var(--ink); }
+
+/* --- the cut-in -------------------------------------------------------------------------------------------------- */
+
+.h-cutin { position: fixed; inset: 0; z-index: 60; display: none; overflow: hidden; pointer-events: none; }
+.h-cutin > * { position: absolute; will-change: translate; }
+.h-cutin i { inset: -2px -35vw; }
+.h-cutin-red { background: var(--red); clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%); }
+.h-cutin-black { background: var(--ink); clip-path: polygon(14% 0, 96% 0, 86% 100%, 4% 100%); }
+.h-cutin-eyes { left: -12vw; right: -12vw; top: 50%; height: 31vw; margin-top: -15.5vw; border: solid var(--white); border-width: 0.7vw 0; background: var(--ink); overflow: hidden; transform: rotate(-8deg); }
+.h-cutin-eyes img { width: 100%; height: 100%; object-fit: cover; }
+
+/* --- the torn edges between sections ------------------------------------------------------------------------------- */
+
+.h-tear { position: absolute; z-index: 2; left: 0; right: 0; top: -64px; height: 66px; pointer-events: none; }
+.h-tear i { position: absolute; inset: 0; }
+.h-tear i:nth-child(1) { background: var(--edge, var(--white)); clip-path: polygon(0 52%, 11% 30%, 17% 58%, 34% 18%, 41% 50%, 58% 26%, 66% 60%, 83% 8%, 90% 40%, 100% 14%, 100% 100%, 0 100%); }
+.h-tear i:nth-child(2) { background: var(--ground); clip-path: polygon(0 70%, 11% 47%, 17% 72%, 34% 34%, 41% 66%, 58% 41%, 66% 75%, 83% 26%, 90% 56%, 100% 31%, 100% 100%, 0 100%); }
+.h-tear i:nth-child(3) { display: none; }
+.h-projects { --ground: var(--ink); background: var(--ink); }
+.h-experience { --ground: var(--red); --edge: var(--ink); }
+.h-education { --ground: var(--ink); background: var(--ink); }
+.h-skills { --ground: var(--white); --edge: var(--ink); background: #fff; color: #000; }
+.h-contact { --ground: var(--red); --edge: var(--ink); }
+
+/* --- coming on ---------------------------------------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The opening. What's placed with transform is moved with translate and scale, so the two don't fight. */
+  .h-hero.is-waiting > * { opacity: 0; }
+  .h-hero:not(.is-waiting) .h-name .h-ransom { animation: h-paste 0.42s 0.05s steps(9) both; }
+  .h-hero:not(.is-waiting) .h-role { animation: h-wipe 0.22s 0.4s steps(6) both; }
+  .h-hero:not(.is-waiting) .h-poster { animation: h-up 0.42s 0.06s var(--snap) both; }
+  .h-hero:not(.is-waiting) .h-word { animation: h-in 0.3s calc(0.28s + var(--i) * 0.06s) var(--snap) both; }
+  .h-hero:not(.is-waiting) .h-talk { animation: h-slam 0.2s 0.62s steps(4) both; }
+
+  /* Opacity, not visibility: that's inherited, so it would restyle every letter, and it stops Tab reaching what's further down. */
+  .h-section:not([data-in]) :is(.h-title, .h-pile, .h-info, .h-files, .h-job, .h-chains, .h-rank, .h-school-text, .h-clippings, .h-calling) { opacity: 0; }
+  [data-in] .h-title .h-ransom { animation: h-paste 0.36s steps(9) both; }
+  [data-in] .h-card:not(.is-thrown) { animation: h-throw 0.36s 0.16s cubic-bezier(0.2, 0.75, 0.3, 1) backwards; --way: 1; }
+  [data-in] .h-stab:not(.is-thrown) .h-dagger:not(.h-dagger-shadow) { animation: h-stab 0.82s 0.16s both; }
+  [data-in] .h-stab:not(.is-thrown) .h-dagger-shadow { animation: h-stab-shadow 0.82s 0.16s both; }
+  [data-in] .h-stab:not(.is-thrown) .h-crack { animation: h-hit 0.55s 0.49s steps(1) both; }
+  [data-in] .h-info { animation: h-rise 0.3s 0.34s var(--snap) both; }
+  [data-in] .h-side { animation: h-sweep 0.4s var(--snap) both; }
+  [data-in] .h-side-edge { animation-delay: -0.05s; }
+  [data-in] .h-files { animation: h-from-right 0.38s 0.14s var(--snap) both; }
+  [data-in] .h-thread-line { animation: h-unroll 1s 0.1s linear both; }
+  [data-in] .h-sender { animation: h-slam 0.2s calc(0.1s + var(--i) * 0.3s) steps(4) both; }
+  [data-in] .h-job-head { animation: h-in 0.26s calc(0.16s + var(--i) * 0.3s) var(--snap) both; }
+  [data-in] .h-job > ul > li { animation: h-pop 0.16s calc(0.3s + var(--i) * 0.3s + var(--k) * 0.09s) steps(3) both; transform-origin: 0 50%; }
+  [data-in] .is-right > ul > li { transform-origin: 100% 50%; }
+  [data-in] .h-chains i { animation: h-shoot 0.36s cubic-bezier(0.3, 0, 0.2, 1) both; }
+  [data-in] .h-chains i:nth-child(2) { animation-delay: 0.08s; --from: 104%; }
+  [data-in] .h-chains i:nth-child(3) { animation-delay: 0.16s; }
+  [data-in] .h-scholar { animation: h-slam 0.26s 0.2s steps(5) both; }
+  [data-in] .h-chain { animation: h-snap 0.7s 0.42s cubic-bezier(0.2, 0, 0.1, 1) both; }
+  [data-in] .h-chain:last-child { --from: -50%; }
+  [data-in] .h-grade { animation: h-slam 0.2s 0.78s steps(4) both; }
+  [data-in] .h-school-text { animation: h-from-right 0.4s 0.3s var(--snap) both; }
+  [data-in] .h-clippings h3 { animation: h-in 0.26s 0.12s var(--snap) both; }
+  [data-in] .h-clip { animation: h-slam 0.15s calc(0.2s + var(--i) * 0.045s) steps(3) both; }
+  [data-in] .h-calling { animation: h-dealt 0.44s 0.06s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
+
+  /* A card thrown at the wall, and the dagger that was in the last one pulled out and put through it. */
+  .h-card.is-thrown { animation: h-throw 0.36s cubic-bezier(0.2, 0.75, 0.3, 1) backwards; }
+  .h-card.is-falling { animation: h-fall 0.55s cubic-bezier(0.5, 0, 0.9, 0.6) forwards; opacity: 1; }
+  .h-stab.is-thrown .h-dagger:not(.h-dagger-shadow) { animation: h-stab 0.82s both; }
+  .h-stab.is-thrown .h-dagger-shadow { animation: h-stab-shadow 0.82s both; }
+  .h-stab.is-thrown .h-crack { animation: h-hit 0.55s 0.33s steps(1) both; }
+  .h-info h3 .h-ransom { animation: h-paste 0.24s 0.2s steps(6) both; }
+  .h-info-body > * { animation: h-slip 0.22s 0.24s var(--snap) both; }
+  .h-info-body > * + * { animation-delay: 0.29s; }
+  .h-info-body > .h-cta { animation: h-slam 0.2s 0.42s steps(4) both; }
+}
+@keyframes h-throw { from { transform: translate(calc(var(--way) * 118%), -34%) rotate(calc(var(--way) * 46deg)) scale(1.35); } }
+@keyframes h-fall { to { transform: translate(calc(var(--way) * -12%), 190%) rotate(calc(var(--way) * -38deg)); opacity: 1; } }
+@keyframes h-stab {
+  0% { transform: rotate(25deg); animation-timing-function: ease-in; }
+  12% { transform: translate(5em, -13em) rotate(31deg); opacity: 1; }
+  13%, 27% { transform: translate(24em, -44em) rotate(44deg) scale(1.7); opacity: 0; }
+  28% { transform: translate(24em, -44em) rotate(44deg) scale(1.7); opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 1, 0.7); }
+  40% { transform: rotate(16deg); animation-timing-function: ease-out; }
+  49% { transform: rotate(33deg); }
+  59% { transform: rotate(20deg); }
+  70% { transform: rotate(28deg); }
+  82% { transform: rotate(23.5deg); }
+  100% { transform: rotate(25deg); }
+}
+@keyframes h-stab-shadow { 0%, 38% { opacity: 0; } 40% { opacity: 1; transform: rotate(40deg) scale(0.98); } 49% { transform: rotate(56deg) scale(0.98); } 59% { transform: rotate(42deg) scale(0.98); } 70% { transform: rotate(50deg) scale(0.98); } }
+@keyframes h-hit { 0% { opacity: 0; } 0.1% { opacity: 1; transform: scale(3.4) rotate(18deg); filter: invert(1); } 14% { transform: scale(2.3) rotate(-14deg); } 28% { transform: scale(1.5) rotate(8deg); } 42%, 100% { transform: none; } }
+@keyframes h-paste { from { clip-path: inset(-40% 105% -40% -10%); } to { clip-path: inset(-40% -10% -40% -10%); } }
+@keyframes h-wipe { from { clip-path: inset(-10px 100% -10px 0); } to { clip-path: inset(-10px 0 -10px 0); } }
+@keyframes h-unroll { from { clip-path: inset(0 -100px 100% -100px); } to { clip-path: inset(0 -100px 0 -100px); } }
+@keyframes h-up { from { opacity: 0; translate: 0 34%; } }
+@keyframes h-rise { from { opacity: 0; translate: 0 70px; } }
+@keyframes h-in { from { opacity: 0; translate: -120px 0; } }
+@keyframes h-from-right { from { opacity: 0; translate: 26vw 0; } }
+@keyframes h-sweep { from { translate: 70vw 0; } }
+@keyframes h-pop { from { opacity: 0; scale: 0.4; } }
+@keyframes h-shoot { from { transform: rotate(var(--turn)) translateX(var(--from, -104%)); } }
+@keyframes h-snap { 0%, 30% { translate: var(--from, 50%) 0; } 42% { translate: calc(var(--from, 50%) * -0.2) 0; } }
+@keyframes h-dealt { from { opacity: 0; translate: 60vw -40vh; rotate: 60deg; scale: 1.3; } }
+@keyframes h-slip { from { opacity: 0; translate: -26px 0; } }
+@keyframes h-slam { from { opacity: 0; scale: 2.2; } }
+
+/* --- the site's shared buttons and panels ----------------------------------------------------------------------------- */
+
+html.heist-theme .hud-btn {
+  color: var(--white);
+  background: var(--ink);
+  border: 3px solid var(--white);
+  border-radius: 0;
+  box-shadow: 0 0 0 3px var(--ink);
+  backdrop-filter: none;
+  rotate: -4deg;
+  transition: transform 0.12s steps(3), background 0.05s, color 0.05s;
+}
+html.heist-theme .hud-btn:nth-of-type(even) { rotate: 3deg; }
+html.heist-theme .hud-btn:hover,
+html.heist-theme .hud-btn[aria-pressed='true'] { color: var(--red); background: var(--white); transform: scale(1.14) rotate(7deg); }
+
+html.heist-theme .theme-switch {
+  --stop: 2.75rem;
+  --gap: 0.75rem;
+  width: calc(var(--stop) + 6px);
+  border: 3px solid var(--white);
+  border-radius: 0;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px var(--ink);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html.heist-theme .theme-switch-thumb { background: var(--white); border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 10%, 96% 0, 100% 92%, 5% 100%); }
+html.heist-theme .theme-switch-stop { color: var(--white); }
+html.heist-theme .theme-switch-stop:hover { color: var(--cyan); }
+html.heist-theme .theme-switch-stop.is-on { color: var(--red); }
+html.heist-theme .theme-switch-stop:focus-visible { outline: 3px solid var(--yellow); }
+html.heist-theme .theme-switch-label { border: 3px solid var(--ink); border-radius: 0; padding: 0.16em 0.7em 0.24em; font: var(--tall); font-size: 1.1rem; line-height: 1.3; letter-spacing: 0.04em; color: var(--ink); background: var(--white); rotate: -2deg; }
+html.heist-theme .theme-switch-menu { border: 4px solid var(--white); border-radius: 0; background: var(--ink); box-shadow: 0 0 0 4px var(--ink); }
+html.heist-theme .theme-switch-item { border-radius: 0; font: var(--tall); font-size: 1.12rem; line-height: 1.2; letter-spacing: 0.04em; color: var(--white); }
+html.heist-theme .theme-switch-item:hover { background: var(--coal); color: var(--cyan); }
+html.heist-theme .theme-switch-item.is-on { color: var(--red); background: var(--white); }
+
+html.heist-theme .hud-panel { color: var(--white); background: var(--ink); border: 5px solid var(--white); border-radius: 0; box-shadow: 0 0 0 4px var(--ink), 12px 12px 0 4px var(--red); backdrop-filter: none; rotate: -0.8deg; }
+html.heist-theme .hud-panel :is(p, span, h2, button) { color: var(--white); }
+html.heist-theme .hud-panel h2 { font: var(--tall); font-size: 1.7rem; line-height: 1.2; letter-spacing: 0.03em; }
+html.heist-theme .hud-panel div { border-color: rgb(255 255 255 / 0.4); background: none; border-radius: 0; }
+html.heist-theme .hud-panel > div:first-child { background: var(--red); }
+html.heist-theme .hud-panel button { border: 2px solid var(--white); border-radius: 0; background: none; }
+html.heist-theme .hud-panel button:hover { background: var(--coal); }
+html.heist-theme .hud-panel button[aria-pressed='true'] { background: var(--white); color: var(--red); }
+html.heist-theme .hud-panel button:disabled { opacity: 0.45; background: none; }
