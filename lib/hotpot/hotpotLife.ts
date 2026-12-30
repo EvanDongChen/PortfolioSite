@@ -181,7 +181,7 @@ export const populateLife = (B: Builder, ctx: Ctx): HotpotLife => {
     const body = B.body({ kind, pos: [x, y, 0], radius: R });
     const first = B.solid.length;
     buildIngredient(B, body, kind, s, rand);
-    for (let i = first; i < B.solid.length; i += SOLID_STRIDE) B.solid[i + 10] = B.solid[i + 10] | F.back;
+    for (let i = first; i < B.solid.length; i += SOLID_STRIDE) B.solid.data[i + 10] = B.solid.data[i + 10] | F.back;
     const it: Item = {
       body, kind, side, R, x, y, z: 0, vx: 0, vy: 0,
       ang: rand() * Math.PI * 2, spin: (rand() - 0.5) * 0.3, phase: rand() * 10,

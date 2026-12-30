@@ -15,6 +15,7 @@
 import { HotpotLife, populateLife } from './hotpotLife';
 import { HotpotEvents, populateEvents } from './hotpotEvents';
 import { SauceBar, populateSauce } from './hotpotSauce';
+import { Rows } from '../rows';
 
 export const FOV_Y = (45 * Math.PI) / 180;
 export const focalFor = (viewH: number) => viewH / 2 / Math.tan(FOV_Y / 2);
@@ -295,8 +296,8 @@ export interface HotpotScene {
 }
 
 export class Builder {
-  solid: number[] = [];
-  glow: number[] = [];
+  solid = new Rows();
+  glow = new Rows();
   bodies: Body[] = [];
 
   body(b: Partial<Body> & { kind: BodyKind; pos: V3 }): number {
@@ -305,11 +306,11 @@ export class Builder {
   }
 
   surfel(p: V3, n: V3, r: number, mat: number, alb: number, obj: number, flags = 0) {
-    this.solid.push(p[0], p[1], p[2], n[0], n[1], n[2], r, mat, alb, obj, flags);
+    this.solid.add(p[0], p[1], p[2], n[0], n[1], n[2], r, mat, alb, obj, flags);
   }
 
   glowAt(p: V3, r: number, col: V3, obj: number, flags = 0, seed = Math.random(), len = 0) {
-    this.glow.push(p[0], p[1], p[2], r, col[0], col[1], col[2], obj, flags, seed, len);
+    this.glow.add(p[0], p[1], p[2], r, col[0], col[1], col[2], obj, flags, seed, len);
   }
 }
 
@@ -475,7 +476,7 @@ export const buildIngredient = (B: Builder, obj: number, kind: Ingredient, s: nu
         if (r > R * 0.3 || Math.abs(a - ta + Math.PI * 0.5) > 0.7) return null;
         return { h: 2, mat: M.shrimp, alb: 0.45 + (r / (R * 0.3)) * 0.25, flags: F.cook | cookOrder(0) };
       }, 0);
-      for (let i = start; i < B.solid.length; i += SOLID_STRIDE) { B.solid[i] += tx; B.solid[i + 1] += ty; }
+      for (let i = start; i < B.solid.length; i += SOLID_STRIDE) { B.solid.data[i] += tx; B.solid.data[i + 1] += ty; }
       break;
     }
     case 'tofu': {
@@ -841,9 +842,9 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, clear: C
   const sauce = populateSauce(B, { rand, s, f, viewH });
 
   return {
-    solid: new Float32Array(B.solid),
+    solid: B.solid.done(),
     solidCount: B.solid.length / SOLID_STRIDE,
-    glow: new Float32Array(B.glow),
+    glow: B.glow.done(),
     glowCount: B.glow.length / GLOW_STRIDE,
     bodies: B.bodies,
     focal: f,

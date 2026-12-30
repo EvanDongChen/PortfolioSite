@@ -15,6 +15,7 @@ import {
 } from '../space/space';
 import { SkyLife, populateLife } from './skyLife';
 import { SkyEvents, populateEvents } from './skyEvents';
+import { Rows } from '../rows';
 
 export { focalFor };
 
@@ -172,8 +173,8 @@ export interface SkyScene {
 }
 
 export class Builder {
-  solid: number[] = [];
-  glow: number[] = [];
+  solid = new Rows();
+  glow = new Rows();
   bodies: Body[] = [];
 
   body(b: Partial<Body> & { kind: SkyKind; pos: V3 }): number {
@@ -182,11 +183,11 @@ export class Builder {
   }
 
   surfel(p: V3, n: V3, r: number, mat: number, alb: number, obj: number, flags = 0) {
-    this.solid.push(p[0], p[1], p[2], n[0], n[1], n[2], r, mat, alb, obj, flags);
+    this.solid.add(p[0], p[1], p[2], n[0], n[1], n[2], r, mat, alb, obj, flags);
   }
 
   glowAt(p: V3, r: number, col: V3, obj: number, flags = 0, seed = Math.random(), len = 0) {
-    this.glow.push(p[0], p[1], p[2], r, col[0], col[1], col[2], obj, flags, seed, len);
+    this.glow.add(p[0], p[1], p[2], r, col[0], col[1], col[2], obj, flags, seed, len);
   }
 }
 
@@ -339,9 +340,8 @@ const island = (B: Builder, ctx: Ctx, pos: V3, Rapp: number, z: number, o: Islan
   const body = B.body({ kind: o.far ? 'far' : 'island', name: o.far ? 'distant island' : 'island', pos, radius: R * 1.25, base, bob: { amp: (o.far ? 4 : 7) * k(z), rate: 0.22 + rand() * 0.12, phase: rand() * 6 } });
   const ns = o.seed;
   const edge = (a: number) => R * (0.84 + (fbm(Math.cos(a) * 1.4 + 5, Math.sin(a) * 1.4 + 5, 0.5, ns, 3) - 0.5) * 0.8);
-  const topY = (x: number, zz: number) => {
-    const a = Math.atan2(zz, x);
-    const u = Math.hypot(x, zz) / edge(a);
+  const topY = (x: number, zz: number, e = edge(Math.atan2(zz, x))) => {
+    const u = Math.hypot(x, zz) / e;
     return -R * 0.07 * (1 - u * u) + (u > 0.88 ? ((u - 0.88) / 0.12) ** 2 * R * 0.06 : 0) + (fbm(x / R * 3, zz / R * 3, 1, ns + 2, 2) - 0.5) * R * 0.04;
   };
   const grass = o.far ? M.fargrass : M.grass;
@@ -381,7 +381,7 @@ const island = (B: Builder, ctx: Ctx, pos: V3, Rapp: number, z: number, o: Islan
     if (rr > e) continue;
     const x = Math.cos(a) * rr, zz = Math.sin(a) * rr;
     const u = rr / e;
-    const y = topY(x, zz);
+    const y = topY(x, zz, e);
     const lip = u > 0.82 ? (u - 0.82) * 4 : 0;
     const n = norm([Math.cos(a) * lip + (rand() - 0.5) * 0.15, -1, Math.sin(a) * lip + (rand() - 0.5) * 0.15]);
     if (inWater(x, zz)) {
@@ -401,9 +401,9 @@ const island = (B: Builder, ctx: Ctx, pos: V3, Rapp: number, z: number, o: Islan
   // The underside: craggy, banded rock tapering to a point, soil and dangling grass at the top.
   const H = R * (0.95 + rand() * 0.45);
   const P = (t: number) => (1 - t) ** 0.72 * (1 - 0.12 * t);
-  const under = (t: number, a: number): V3 => {
+  const under = (t: number, a: number, e = edge(a)): V3 => {
     const lump = 1 + (fbm(Math.cos(a) * 2.2 + t * 2, Math.sin(a) * 2.2, t * 4, ns + 5, 3) - 0.5) * 0.55;
-    const r = edge(a) * P(t) * (t < 0.04 ? 1 : lump);
+    const r = e * P(t) * (t < 0.04 ? 1 : lump);
     return [Math.cos(a) * r, R * 0.04 + t * H, Math.sin(a) * r];
   };
   // A touch coarser than the top: it's mostly in shade, where detail counts for less.
@@ -414,8 +414,9 @@ const island = (B: Builder, ctx: Ctx, pos: V3, Rapp: number, z: number, o: Islan
     const ring = Math.max(6, Math.round((2 * Math.PI * R * P(t) * 0.95) / usp));
     for (let i = 0; i < ring; i++) {
       const a = ((i + (j % 2) * 0.5) / ring) * Math.PI * 2;
-      const p = under(t, a);
-      const pa = under(t, a + 0.02), pt = under(Math.min(1, t + 0.01), a);
+      const e = edge(a);
+      const p = under(t, a, e);
+      const pa = under(t, a + 0.02), pt = under(Math.min(1, t + 0.01), a, e);
       let n = norm(cross([pt[0] - p[0], pt[1] - p[1], pt[2] - p[2]], [pa[0] - p[0], pa[1] - p[1], pa[2] - p[2]]));
       if (n[0] * Math.cos(a) + n[2] * Math.sin(a) + n[1] * 0.3 < 0) n = [-n[0], -n[1], -n[2]];
       const band = Math.floor((t * H) / (R * 0.13) + fbm(Math.cos(a) * 2, Math.sin(a) * 2, t * 3, ns + 8, 2) * 1.6);
@@ -835,9 +836,9 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 1
   const events = populateEvents(B, { rand, at, k, sp, s, f, viewW, viewH, pageH });
 
   return {
-    solid: new Float32Array(B.solid),
+    solid: B.solid.done(),
     solidCount: B.solid.length / SOLID_STRIDE,
-    glow: new Float32Array(B.glow),
+    glow: B.glow.done(),
     glowCount: B.glow.length / GLOW_STRIDE,
     bodies: B.bodies,
     sun: sunPos,
