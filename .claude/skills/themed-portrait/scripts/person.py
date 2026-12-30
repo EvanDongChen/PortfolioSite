@@ -20,8 +20,9 @@ from PIL import Image, ImageDraw, ImageFilter
 
 # Per world: tie (dark ground, stripe), tint and amount for the grade, rim
 # light colour and side (-1 lit from the left, 1 from the right), how much of
-# the indoor yellow cast to cool away, and an optional gamma (>1 darkens, for
-# night worlds). Keep these in step with the backdrops in lib/portraitScenes.ts.
+# the indoor yellow cast to cool away. Optional: gamma (>1 darkens, for night
+# worlds), shade (a colour its shadows are lit with, and how much) and fade (how
+# much of the foot melts away, where nothing stands in front of it). Keep these in step with the backdrops in lib/portraitScenes.ts.
 WORLDS = {
     'reef':   dict(tie=('#12384b', '#ff7a5a'), tint='#7fd0e0', amt=0.22, rim='#9ff0ff', side=-1, cool=1.0),
     'pond':   dict(tie=('#24452e', '#ff8a6a'), tint='#bfe0a0', amt=0.15, rim='#e8ffd0', side=1, cool=0.6),
@@ -30,6 +31,7 @@ WORLDS = {
     'sky':    dict(tie=('#1e3a6e', '#e0a42c'), tint='#d0def6', amt=0.18, rim='#fff6d8', side=1, cool=1.0),
     'hotpot': dict(tie=('#2a0604', '#ffcc6a'), tint='#ffa070', amt=0.20, rim='#ffcc6a', side=-1, cool=0.0),
     'golden': dict(tie=('#141210', '#ffe01e'), tint='#fff2c0', amt=0.10, rim='#ffffff', side=1, cool=0.9),
+    'moon':   dict(tie=('#0a1a86', '#4fe6ff'), tint='#6fb4ff', amt=0.5, rim='#d6f8ff', side=1, cool=1.0, gamma=1.02, shade=('#0a34ff', 0.62), fade=0.26),
 }
 
 # Framing, in the source photo's pixels: the x to centre on (between the face
@@ -104,6 +106,25 @@ def grade(img, tint, amount, gamma=1.0, cool=0.0):
     return Image.fromarray((a * 255).astype(np.uint8), 'RGBA')
 
 
+def shade(img, colour, amount):
+    """Light the shadows with a colour, leaving the highlights alone."""
+    a = np.asarray(img).astype(np.float32) / 255
+    rgb = a[..., :3]
+    lum = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
+    k = (amount * np.clip(1 - lum, 0, 1) ** 1.6)[..., None]
+    a[..., :3] = 1 - (1 - rgb) * (1 - np.array(colour, np.float32) / 255 * k)
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8), 'RGBA')
+
+
+def fade(img, share):
+    """Melt the bottom of the picture away."""
+    a = np.asarray(img).astype(np.float32)
+    h = a.shape[0]
+    t = np.clip((h - np.arange(h)) / (h * share), 0, 1)
+    a[..., 3] *= (t * t * (3 - 2 * t))[:, None]
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
 def rim(img, colour, side, strength=0.55, width=10):
     """Soft light of the world's colour catching one edge of the person."""
     alpha = img.split()[3]
@@ -142,7 +163,11 @@ def main():
         o = WORLDS[name]
         p = recolour_tie(person, poly, hexc(o['tie'][0]), hexc(o['tie'][1]))
         p = grade(p, hexc(o['tint']), o['amt'], o.get('gamma', 1.0), o['cool'])
+        if 'shade' in o:
+            p = shade(p, hexc(o['shade'][0]), o['shade'][1])
         p = rim(p, hexc(o['rim']), o['side'])
+        if 'fade' in o:
+            p = fade(p, o['fade'])
         path = os.path.join(args.out, f'person-{name}.webp')
         p.resize((OUT_SIZE, OUT_SIZE), Image.LANCZOS).save(path, quality=90, alpha_quality=100, method=6)
         print(path)

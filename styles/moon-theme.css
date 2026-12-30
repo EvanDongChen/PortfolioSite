@@ -1,4 +1,10 @@
-/* The full moon (pages/MoonApp.tsx). */
+/* The full moon (pages/MoonApp.tsx): white, cyan and electric blue, all of it
+   leaning, with one red. Its own components use m- classes; the site's shared
+   buttons and panels are restyled at the foot, under html.moon-theme. The sea
+   behind it all is one canvas (components/moon/Sea.tsx).
+
+   Lettering: Inter Tight Black, slanted and set tight, for the menu and
+   headings; Michroma for names; Rosario Bold for labels. */
 
 @font-face {
   font-family: 'Moon Menu';
@@ -18,5 +24,136 @@
   src: url('/fonts/rosario-700.woff2') format('woff2');
 }
 
-html.moon-theme, html.moon-theme body { background: #061a86 !important; }
-.m-section { min-height: 100vh; color: #fff; }
+html.moon-theme {
+  --ink: #05082e;
+  --navy: #0a1160;
+  --deep: #0a22c8;
+  --blue: #0b46ff;
+  --cyan: #35d6ff;
+  --pale: #c4f5ff;
+  --red: #ff2450;
+  --moon: #fff4b8;
+  --heavy: italic 900 1em 'Moon Menu', 'Arial Black', sans-serif;
+  --wide: 400 1em 'Moon Wide', 'Eurostile', sans-serif;
+  --label: 700 1em 'Moon Label', Optima, sans-serif;
+  --swift: cubic-bezier(0.16, 1, 0.3, 1);
+  background: #0a34e8 !important;
+}
+html.dark-hour {
+  --ink: #04140f;
+  --navy: #07291f;
+  --deep: #0c4a30;
+  --blue: #14703c;
+  --cyan: #9be04a;
+  --pale: #e2f8a4;
+  --red: #d4122c;
+  --moon: #fff27a;
+}
+html.moon-theme body { background: none !important; }
+html.moon-theme ::selection { background: var(--red); color: #fff; }
+
+.m-page { position: relative; min-height: 100vh; overflow-x: clip; color: #fff; }
+.m-sea { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.m-page main { position: relative; z-index: 1; }
+.m-page a:focus-visible,
+.m-page button:focus-visible { outline: 3px solid var(--moon); outline-offset: 3px; }
+
+.m-section { position: relative; min-height: 100vh; min-height: 100svh; }
+.m-wrap { position: relative; width: min(1380px, 100% - 200px); margin: 0 auto; }
+
+/* --- the header: the sections, and the date with tonight's moon ------------------------------------- */
+
+.m-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.m-header > * { pointer-events: auto; }
+.m-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 54px 0 26px;
+  font: var(--heavy);
+  font-size: 1.12rem;
+  letter-spacing: -0.03em;
+}
+.m-nav::before { content: ''; position: absolute; inset: 0; background: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
+.m-nav a { position: relative; padding: 0.3em 0.72em 0.34em; color: var(--pale); transition: color 0.12s; }
+.m-nav a::before { content: ''; position: absolute; inset: 0.05em -0.1em 0.05em -0.35em; background: #fff; clip-path: polygon(0 70%, 100% 0, 94% 100%); transform: scaleX(0); transform-origin: 0 70%; transition: transform 0.28s var(--swift); }
+.m-nav a span { position: relative; }
+.m-nav a:hover { color: #fff; }
+.m-nav a[aria-current] { color: var(--red); }
+.m-nav a[aria-current]::before { transform: none; }
+.m-mark { font-size: 1.5rem; letter-spacing: -0.08em; }
+
+.m-clock {
+  display: grid;
+  grid-template: auto auto / auto auto auto;
+  column-gap: 14px;
+  align-items: center;
+  padding: 10px 24px 14px 58px;
+  position: relative;
+  line-height: 1;
+}
+.m-clock::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 38px 100%); }
+.m-date { grid-area: 1 / 1; display: flex; align-items: baseline; gap: 0.3em; font: var(--heavy); font-size: 1.75rem; line-height: 0.9; letter-spacing: -0.05em; }
+.m-date span { font-size: 0.55em; letter-spacing: 0; color: var(--cyan); }
+.m-time { grid-area: 2 / 1; text-align: right; font: var(--label); font-size: 0.92rem; line-height: 1; margin-top: 5px; color: var(--pale); }
+.m-phase { grid-area: 1 / 2 / 3 / 3; width: 48px; height: 48px; border-radius: 50%; transition: transform 0.3s var(--swift); }
+.m-phase:hover { transform: scale(1.12) rotate(-8deg); }
+.m-phase svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.m-phase-dark { fill: var(--navy); stroke: #fff; stroke-width: 1.6; }
+.m-phase-lit { fill: var(--moon); }
+.m-full { grid-area: 1 / 3 / 3 / 4; font: var(--label); font-size: 0.86rem; line-height: 1; color: var(--pale); text-align: center; }
+.m-full b { display: block; font: var(--heavy); font-size: 1.7rem; line-height: 0.95; letter-spacing: -0.05em; color: #fff; }
+
+.m-burger { display: none; }
+.m-sheet { position: fixed; inset: 0; z-index: 39; display: grid; place-items: center; background: var(--deep); clip-path: polygon(100% 0, 100% 0, 100% 100%, 130% 100%); visibility: hidden; transition: clip-path 0.45s var(--swift), visibility 0s 0.45s; }
+.m-sheet.is-open { clip-path: polygon(-30% 0, 100% 0, 100% 100%, 0 100%); visibility: visible; transition-delay: 0s; }
+
+/* --- the menu ------------------------------------------------------------------------------------------ */
+
+.m-menu { display: flex; flex-direction: column; align-items: flex-start; font: var(--heavy); line-height: 0.84; letter-spacing: -0.062em; }
+.m-word { position: relative; display: block; text-transform: uppercase; color: #fff; transform: rotate(var(--tilt, -6deg)); transition: color 0.08s; white-space: nowrap; }
+.m-word > span { position: relative; }
+.m-word:nth-child(5n + 1) { --tilt: -7deg; font-size: 1.14em; }
+.m-word:nth-child(5n + 2) { --tilt: -4deg; color: var(--pale); margin-left: 0.5em; }
+.m-word:nth-child(5n + 3) { --tilt: -6.5deg; margin-left: 0.1em; font-size: 1.06em; }
+.m-word:nth-child(5n + 4) { --tilt: -3.5deg; color: var(--pale); margin-left: 0.9em; font-size: 1.12em; }
+.m-word:nth-child(5n + 5) { --tilt: -6deg; margin-left: 0.3em; }
+.m-word i { position: absolute; inset: -0.2em -0.75em -0.24em -1.5em; clip-path: polygon(0 78%, 0 78%, 0 78%); transition: clip-path 0.3s var(--swift); }
+.m-wedge-edge { background: var(--red); translate: 0.05em 0.075em; }
+.m-wedge { background: #fff; }
+.m-wedge::after { content: attr(data-text); position: absolute; left: 1.5em; top: 0.2em; color: var(--red); }
+.m-word.is-on { color: var(--ink); }
+.m-word.is-on i { clip-path: polygon(0 78%, 100% 0, 93% 100%); }
+
+/* --- the opening ---------------------------------------------------------------------------------------- */
+
+/* Laid out in hundredths of the window, whichever way it's shorter. */
+.m-hero { --u: min(1vw, 1.78vh); --u: min(1vw, 1.78svh); position: relative; height: 100vh; height: 100svh; min-height: 560px; max-height: 1300px; overflow: hidden; overflow: clip; }
+.m-hero > * { position: absolute; }
+.m-moon { left: 50%; top: calc(var(--u) * 24.5); width: calc(var(--u) * 41); aspect-ratio: 1; transform: translate(-50%, -50%); }
+.m-name { left: 50%; top: calc(var(--u) * 11.5); width: calc(var(--u) * 94); display: flex; justify-content: space-between; font: var(--heavy); font-size: calc(var(--u) * 16.5); line-height: 0.8; letter-spacing: -0.075em; text-transform: uppercase; transform: translateX(-50%) rotate(-5deg); }
+.m-name span { padding-right: 0.08em; }
+.m-person { left: 50%; bottom: 0; width: calc(var(--u) * 47); max-width: none; transform: translateX(-50%); }
+.m-role { left: calc(50% - var(--u) * 47); top: calc(var(--u) * 29.6); padding: 0.62em 3em 0.62em 1.4em; font: var(--wide); font-size: calc(var(--u) * 1.02); line-height: 1; color: var(--deep); background: #fff; clip-path: polygon(0 0, 100% 0, 95% 100%, 0 100%); transform: rotate(-5deg); }
+
+.m-talk { left: calc(50% - var(--u) * 46); bottom: calc(var(--u) * 3.6); width: calc(var(--u) * 33); }
+.m-talk-text { position: relative; padding: 1.7em 1.7em 1.4em; font-size: max(13px, calc(var(--u) * 0.98)); line-height: 1.6; color: #fff; background: color-mix(in srgb, var(--ink) 84%, transparent); clip-path: polygon(0 0, 100% 0, calc(100% - 1.6em) 100%, 0 100%); }
+.m-talk-text a { color: var(--moon); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+.m-talk-name { position: relative; z-index: 1; width: max-content; margin-bottom: -0.55em; margin-left: 0.7em; padding: 0.22em 1.4em 0.26em 0.8em; font: var(--heavy); font-size: calc(var(--u) * 1.7); line-height: 1; letter-spacing: -0.05em; color: var(--deep); background: #fff; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); }
+.m-links { display: flex; gap: 0.7em; margin-top: 0.9em; font: var(--heavy); font-size: max(15px, calc(var(--u) * 1.15)); letter-spacing: -0.03em; }
+.m-links a { position: relative; display: flex; align-items: center; gap: 0.45em; padding: 0.5em 1.35em 0.55em 0.85em; color: #fff; background: var(--blue); clip-path: polygon(0 0, 100% 0, calc(100% - 0.8em) 100%, 0 100%); transition: color 0.1s, background 0.1s; }
+.m-links a:hover, .m-links a:focus-visible { color: var(--red); background: #fff; }
+.m-links svg { width: 1.1em; height: 1.1em; }
+
+.m-hero-menu { left: calc(50% + var(--u) * 17.5); bottom: calc(var(--u) * 4.2); font-size: calc(var(--u) * 4.7); }
+
+.m-title { font: var(--heavy); font-size: 8rem; line-height: 0.8; letter-spacing: -0.07em; text-transform: uppercase; }
