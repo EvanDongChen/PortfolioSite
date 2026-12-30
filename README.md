@@ -215,7 +215,7 @@ Flat graphic design in motion, after the menus of the Persona games. Each has a 
 
 - **Browse the projects** with the search, the tabs, the arrows on screen, ← and →, or a swipe.
 - **In the full moon,** scrolling sinks you into a drowned city. The moon in the header is tonight's real one: press it for the dark hour, which also comes by itself after midnight.
-- **In the phantom heist,** the eye in the header dims everything but what you can press, and moving over the poster tears a star out of it.
+- **In the phantom heist,** the eye in the header dims everything but what you can press.
 
 ## Things to try
 
