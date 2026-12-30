@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import PixelApp from './pages/PixelApp';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
 import { PerformanceProvider } from './contexts/PerformanceContext';
-import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden } from './lib/pageLoaders';
+import { loadAquarium, loadPond, loadShrine, loadSky, loadSpace, loadHotpot, loadGolden, loadMoon, loadHeist } from './lib/pageLoaders';
 import { initAnalytics } from './lib/analytics';
 import './index.css';
 
@@ -18,9 +18,25 @@ const SpaceApp = lazy(loadSpace);
 const SkyApp = lazy(loadSky);
 const HotpotApp = lazy(loadHotpot);
 const GoldenApp = lazy(loadGolden);
+const MoonApp = lazy(loadMoon);
+const HeistApp = lazy(loadHeist);
 
 const Page: React.FC = () => {
-  const { isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode, isGoldenMode } = useTheme();
+  const { isPixelMode, isPondMode, isShrineMode, isSpaceMode, isSkyMode, isHotpotMode, isGoldenMode, isMoonMode, isHeistMode } = useTheme();
+  if (isHeistMode) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#e60012]" />}>
+        <HeistApp />
+      </Suspense>
+    );
+  }
+  if (isMoonMode) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-[#061a86]" />}>
+        <MoonApp />
+      </Suspense>
+    );
+  }
   if (isGoldenMode) {
     return (
       <Suspense fallback={<div className="min-h-screen bg-[#ffe62a]" />}>

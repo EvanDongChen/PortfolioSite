@@ -19,6 +19,10 @@ const ICONS: Record<SwitchPage, string[]> = {
   hotpot: ['..X...X...X.', '.X...X...X..', '..X...X...X.', '............', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '..XXXXXXXX..'],
   // An old television, aerials up.
   golden: ['...X....X...', '....X..X....', '.....XX.....', 'XXXXXXXXXXXX', 'XOOOOOOOXXXX', 'XOOOOOOOXOXX', 'XOOOOOOOXXXX', 'XOOOOOOOXOXX', 'XXXXXXXXXXXX', '..XX....XX..'],
+  // A crescent moon, and the star beside it.
+  moon: ['....XXXX....', '..XXXX......', '.XXXX.....X.', 'XXXX.....XXX', 'XXXX......X.', 'XXXX........', 'XXXX........', 'XXXXX......X', '.XXXXXX..XXX', '..XXXXXXXXX.', '....XXXXX...'],
+  // A mask for the eyes.
+  heist: ['XX........XX', 'XXXX....XXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XOOOXXXXOOOX', 'XXOOOXXOOOXX', '.XXXXXXXXXX.', '..XXXXXXXX..', '....X..X....'],
   // A lily pad with a frog's eyes peeping over it.
   pond: ['...XX..XX...', '...XX..XX...', '............', '...XXXX.....', '.XXXXXXXX...', 'XXXXXXXXX..X', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '...XXXXXX...'],
 };
@@ -30,6 +34,8 @@ const PAGES: { page: SwitchPage; label: string }[] = [
   { page: 'sky', label: 'Sky islands' },
   { page: 'hotpot', label: 'Hotpot' },
   { page: 'golden', label: 'Golden channel' },
+  { page: 'moon', label: 'Full moon' },
+  { page: 'heist', label: 'Phantom heist' },
 ];
 
 const Icon: React.FC<{ page: SwitchPage }> = ({ page }) => {
@@ -41,8 +47,8 @@ const Icon: React.FC<{ page: SwitchPage }> = ({ page }) => {
   );
 };
 
-/** Narrow or short screens, where the seven stops would stand over the page's text. */
-const COMPACT = '(max-width: 767px), (max-height: 690px)';
+/** Narrow or short screens, where the nine stops would stand over the page's text. */
+const COMPACT = '(max-width: 767px), (max-height: 790px)';
 const useCompact = () => {
   const [compact, setCompact] = useState(() => window.matchMedia?.(COMPACT).matches ?? false);
   useEffect(() => {

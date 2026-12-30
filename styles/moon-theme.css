@@ -1,0 +1,22 @@
+/* The full moon (pages/MoonApp.tsx). */
+
+@font-face {
+  font-family: 'Moon Menu';
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/inter-tight-900.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Moon Wide';
+  font-display: swap;
+  src: url('/fonts/michroma.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Moon Label';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/rosario-700.woff2') format('woff2');
+}
+
+html.moon-theme, html.moon-theme body { background: #061a86 !important; }
+.m-section { min-height: 100vh; color: #fff; }

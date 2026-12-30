@@ -9,6 +9,7 @@
  * corners, which is quick (`outsideIris`). So the innermost colour goes down
  * first, then each band is laid round the star within it.
  */
+import type { CurtainView } from '../curtain';
 import { CREAM, Ctx, GOLD, INK, TAU, YELLOW, clamp01, irisCover, outsideIris, rng, setDensity, sparkle } from './shapes';
 
 const NIGHT = '#0c0a78';
@@ -21,12 +22,10 @@ const BANDS: [look: string, start: number][] = [
 /** The rims round the star that opens onto the page, from the inside out, each a multiple of its size. */
 const RIMS: [share: number, look: string][] = [[1.09, GOLD], [1.17, CREAM], [1.32, INK], [1.55, ZEBRA], [1.75, INK], [2.1, YELLOW], [2.5, INK]];
 
-export interface IrisView { w: number; h: number; x: number; y: number }
-
-const reachOf = ({ w, h, x, y }: IrisView) => Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y));
+const reachOf = ({ w, h, x, y }: CurtainView) => Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y));
 
 /** Black and cream wedges round the middle of a view; for the check, swapped in rings. Drawn once, to be painted with. */
-const patterned = (ctx: Ctx, v: IrisView, look: string) => {
+const patterned = (ctx: Ctx, v: CurtainView, look: string) => {
   const sheet = document.createElement('canvas');
   sheet.width = v.w;
   sheet.height = v.h;
@@ -49,13 +48,13 @@ const patterned = (ctx: Ctx, v: IrisView, look: string) => {
 };
 
 /** Whether a point is inside a star of size `r` round the view's middle. */
-const within = (v: IrisView, r: number, x: number, y: number) => {
+const within = (v: CurtainView, r: number, x: number, y: number) => {
   const dx = Math.abs(x - v.x), dy = Math.abs(y - v.y);
   return dx < r && dy < r && Math.hypot(r - dx, r - dy) > r;
 };
 
 /** The night's stars, leaving out any inside a star of size `hole`. */
-const twinkles = (ctx: Ctx, v: IrisView, t: number, alpha: number, hole = 0) => {
+const twinkles = (ctx: Ctx, v: CurtainView, t: number, alpha: number, hole = 0) => {
   if (alpha <= 0) return;
   const r = rng(11);
   const tints = ['#ffffff', '#ffffff', '#8fe9ff', '#ffb27a', '#ffffff'];
@@ -72,10 +71,10 @@ const twinkles = (ctx: Ctx, v: IrisView, t: number, alpha: number, hole = 0) => 
  * one spot and `open` opens at another, each drawing one frame, `p` of the way
  * through (0 to 1) and `t` seconds in.
  */
-export const makeIris = (ctx: Ctx, density: number, from: IrisView, middle: IrisView) => {
+export const makeIris = (ctx: Ctx, density: number, from: CurtainView, middle: CurtainView) => {
   const cover = irisCover(reachOf(from)), openCover = irisCover(reachOf(middle));
   const sheets = new Map<string, string | CanvasPattern>();
-  const paint = (v: IrisView, look: string) => {
+  const paint = (v: CurtainView, look: string) => {
     if (look !== ZEBRA && look !== CHECK) return look;
     const key = `${look} ${v.x} ${v.y}`;
     let sheet = sheets.get(key);

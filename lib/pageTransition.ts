@@ -1,12 +1,15 @@
 import type { Page } from '../contexts/ThemeContext';
-import { IrisView, makeIris } from './golden/iris';
+import type { Curtain, CurtainView } from './curtain';
+import { makeIris } from './golden/iris';
+import { makeSlash } from './heist/slash';
+import { makeTide } from './moon/tide';
 
 /**
  * The move between pages: a wave of pixel blocks ripples out from wherever the
  * reader clicked, covering the old page block by block, then carries on from the
  * same spot and uncovers the new one. It lives outside React so that it survives
- * the old page being replaced underneath it. The golden channel isn't a pixel
- * world, so the way into it is an iris of its own (lib/golden/iris.ts).
+ * the old page being replaced underneath it. The flat pages aren't pixel worlds,
+ * so each has a way in of its own (`CURTAINS`).
  */
 
 const BLOCK = 16;
@@ -24,14 +27,22 @@ const MAX_READY_MS = 6000;
 /** A frame that took longer than this only moves the wave on by this much, so a busy moment never makes it jump. */
 const MAX_STEP_MS = 34;
 
-const COLOURS: Record<Page, { ink: string; edge: string; glint: string }> = {
+/** The flat pages' ways in: how long each takes to close and to open, and what draws it. */
+const CURTAINS = {
+  golden: { closeMs: 860, openMs: 900, make: makeIris },
+  moon: { closeMs: 760, openMs: 900, make: makeTide },
+  heist: { closeMs: 640, openMs: 760, make: makeSlash },
+} satisfies Partial<Record<Page, Curtain>>;
+type PixelPage = Exclude<Page, keyof typeof CURTAINS>;
+const isPixel = (page: Page): page is PixelPage => !(page in CURTAINS);
+
+const COLOURS: Record<PixelPage, { ink: string; edge: string; glint: string }> = {
   reef: { ink: '#050d14', edge: '#124558', glint: '#8fe3dc' },
   pond: { ink: '#0b1a14', edge: '#25533c', glint: '#f2b8cc' },
   shrine: { ink: '#0a1022', edge: '#3a2348', glint: '#ffc978' },
   space: { ink: '#04030a', edge: '#301c5a', glint: '#ec84a0' },
   sky: { ink: '#14284e', edge: '#3c78c4', glint: '#f8d052' },
   hotpot: { ink: '#1e0406', edge: '#801a0e', glint: '#ffa040' },
-  golden: { ink: '#0c0a78', edge: '#ffc400', glint: '#ffffff' },
   aquarium: { ink: '#000428', edge: '#0d3a6e', glint: '#7fdcff' },
 };
 
@@ -70,7 +81,7 @@ export interface PageMove {
 export const movePage = (move: PageMove) => {
   if (running) { queued = () => movePage(move); return; }
   running = true;
-  (move.to === 'golden' ? runIris : run)(move).finally(() => {
+  (isPixel(move.to) ? run(move, move.to) : runCurtain(move, CURTAINS[move.to])).finally(() => {
     running = false;
     const next = queued;
     queued = null;
@@ -88,15 +99,13 @@ export const coverFirstLoad = (page: Page) => {
   movePage({ to: page, prepare: () => Promise.resolve(), swap: () => {}, covered: true });
 };
 
-const IRIS_CLOSE_MS = 860;
-const IRIS_OPEN_MS = 900;
 /** The new page's first frames are its heaviest: it's shown once they run this smoothly, or after this long. */
 const SETTLED_GAP_MS = 24;
 const SETTLED_FRAMES = 4;
 const MAX_SETTLE_MS = 900;
 
-/** The move into the golden channel: stars rush out of the switch, then one opens onto the page. */
-const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => {
+/** The move into a flat page: its curtain closes from the switch, then opens onto the page. */
+const runCurtain = async ({ origin, prepare, swap, covered = false }: PageMove, { closeMs, openMs, make }: Curtain) => {
   const prepared = within(prepare(), MAX_PREPARE_MS);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -110,9 +119,9 @@ const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => 
   document.body.appendChild(canvas);
   ctx.scale(scale, scale);
 
-  const middle: IrisView = { w, h, x: w / 2, y: h / 2 };
-  const from: IrisView = { ...middle, ...origin };
-  const iris = makeIris(ctx, scale, covered ? middle : from, middle);
+  const middle: CurtainView = { w, h, x: w / 2, y: h / 2 };
+  const from: CurtainView = { ...middle, ...origin };
+  const curtain = make(ctx, scale, covered ? middle : from, middle);
   const t0 = performance.now();
   const time = () => (performance.now() - t0) / 1000;
   const sweep = async (ms: number, draw: (p: number) => void) => {
@@ -131,14 +140,14 @@ const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => 
   onReady = () => { isReady = true; };
   covering = true;
   try {
-    if (covered) iris.close(1, 0);
-    else await sweep(IRIS_CLOSE_MS, p => iris.close(p, time()));
+    if (covered) curtain.close(1, 0);
+    else await sweep(closeMs, p => curtain.close(p, time()));
     await prepared;
     swap();
     const waiting = performance.now();
     while (!isReady && !document.hidden && performance.now() - waiting < MAX_READY_MS) {
       await nextFrame();
-      iris.close(1, time());
+      curtain.close(1, time());
     }
     const settling = performance.now();
     for (let calm = 0, last = settling; calm < SETTLED_FRAMES && !document.hidden && last - settling < MAX_SETTLE_MS;) {
@@ -146,12 +155,12 @@ const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => 
       const now = performance.now();
       calm = now - last < SETTLED_GAP_MS ? calm + 1 : 0;
       last = now;
-      iris.close(1, time());
+      curtain.close(1, time());
     }
     covering = false;
     onOpen?.();
     onOpen = null;
-    await sweep(IRIS_OPEN_MS, p => iris.open(p, time()));
+    await sweep(openMs, p => curtain.open(p, time()));
   } finally {
     covering = false;
     onOpen = null;
@@ -160,7 +169,7 @@ const runIris = async ({ origin, prepare, swap, covered = false }: PageMove) => 
   }
 };
 
-const run = async ({ to, origin, prepare, swap, covered = false }: PageMove) => {
+const run = async ({ origin, prepare, swap, covered = false }: PageMove, to: PixelPage) => {
   // Fetching starts straight away, while the wave is still on its way across.
   const prepared = within(prepare(), MAX_PREPARE_MS);
   const canvas = document.createElement('canvas');
