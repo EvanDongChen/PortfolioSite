@@ -73,10 +73,9 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 /* An em is a capital's height. The letters laid out here aren't seen: the canvas over them is. */
 .h-ransom { position: relative; display: inline-block; line-height: 1; }
 .h-ransom canvas { position: absolute; width: calc(100% + 0.68em); height: calc(100% + 0.68em); max-width: none; pointer-events: none; }
-.h-cut { display: block; color: transparent; user-select: none; }
-.h-cut [data-word] { display: inline-block; height: 1.24em; vertical-align: top; white-space: nowrap; }
+.h-cut { display: block; user-select: none; }
+.h-cut [data-word] { display: inline-block; height: 1.24em; vertical-align: top; }
 .h-cut [data-word] + [data-word] { margin-left: 0.16em; }
-.h-cut [data-word] > span { display: inline-block; line-height: 0; }
 
 /* --- boxes with a white edge, no two sides alike ------------------------------------------------------------ */
 

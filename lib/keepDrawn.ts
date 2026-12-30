@@ -6,12 +6,16 @@
  */
 const sharpness = () => Math.min(2, window.devicePixelRatio || 1);
 
-/** Sizes a canvas to `w` x `h` CSS pixels, and hands back its context in those units. */
-export const sizeCanvas = (canvas: HTMLCanvasElement, w: number, h: number) => {
+/**
+ * Sizes a canvas to `w` x `h` CSS pixels, and hands back its context in those
+ * units. `soft` has the processor draw it rather than the graphics card, which
+ * for a line of small, much-turned letters is several times quicker.
+ */
+export const sizeCanvas = (canvas: HTMLCanvasElement, w: number, h: number, soft = false) => {
   const k = sharpness();
   canvas.width = Math.max(1, Math.ceil(w * k));
   canvas.height = Math.max(1, Math.ceil(h * k));
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: soft });
   ctx?.setTransform(k, 0, 0, k, 0, 0);
   return ctx;
 };

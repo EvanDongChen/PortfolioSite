@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { keepDrawn } from '../../lib/keepDrawn';
-import { BLEED, Tone, cutStyle, cutUp, drawRansom } from '../../lib/heist/letters';
+import { BLEED, Tone, cutUp, drawRansom, wordWidth } from '../../lib/heist/letters';
 
 interface Props {
   text: string;
@@ -15,8 +15,8 @@ interface Props {
 }
 
 /**
- * Lettering for a ransom note. The page lays out see-through letters, so it
- * wraps and scales like any text; a canvas over them shows the drawing
+ * Lettering for a ransom note. The page leaves a space as wide as each word, so
+ * it wraps and scales like any text; a canvas over them shows the drawing
  * (lib/heist/letters.ts), and the words themselves are there for whoever's listening.
  */
 const Ransom: React.FC<Props> = ({ text, tone = 'light', rim = false, seed = 1, tidy = false, className = '' }) => {
@@ -33,7 +33,7 @@ const Ransom: React.FC<Props> = ({ text, tone = 'light', rim = false, seed = 1, 
         {words.map((word, w) => (
           <React.Fragment key={w}>
             {w > 0 && ' '}
-            <span data-word>{word.map((cut, i) => <span key={i} style={cutStyle(cut)}>{cut.ch}</span>)}</span>
+            <span data-word style={{ width: `${wordWidth(word).toFixed(3)}em` }} />
           </React.Fragment>
         ))}
       </span>

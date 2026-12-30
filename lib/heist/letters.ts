@@ -7,11 +7,27 @@
 import { sizeCanvas } from '../keepDrawn';
 
 export type Face = 'slab' | 'tall' | 'black';
-/** Each face's CSS font, and how tall its capitals stand in it, so they can be set level. */
-const FACES: Record<Face, { family: string; weight: number; cap: number }> = {
-  slab: { family: "'Heist Slab', Rockwell, serif", weight: 400, cap: 0.781 },
-  tall: { family: "'Heist Tall', Impact, sans-serif", weight: 400, cap: 0.859 },
-  black: { family: "'Heist Black', 'Arial Black', sans-serif", weight: 900, cap: 0.734 },
+/**
+ * Each face as a CSS font at one size, scaled to fit when it's drawn (every new
+ * size of a font costs the browser a millisecond or so, and no two letters here
+ * are the same size); how tall its capitals stand in it, so they can be set
+ * level; and how wide each of `CHARS` is, in thousandths of its size.
+ */
+const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789aenrt-.,:;!?\'"()&/+#%';
+const FACES: Record<Face, { font: string; cap: number; widths: number[] }> = {
+  slab: {
+    font: "400 100px 'Heist Slab', Rockwell, serif", cap: 0.781,
+    widths: [806, 775, 722, 804, 713, 632, 782, 840, 420, 666, 835, 653, 1143, 942, 792, 738, 810, 800, 674, 780, 781, 786, 1207, 800, 776, 689, 732, 522, 649, 623, 694, 651, 693, 648, 700, 693, 615, 594, 696, 527, 451],
+  },
+  tall: {
+    font: "400 100px 'Heist Tall', Impact, sans-serif", cap: 0.859,
+    widths: [485, 479, 474, 493, 412, 399, 485, 499, 227, 466, 472, 397, 746, 498, 486, 472, 494, 477, 461, 396, 474, 469, 712, 484, 446, 410, 494, 331, 494, 494, 494, 494, 494, 494, 494, 494, 483, 488, 499, 347, 305],
+  },
+  // Punctuation's always in this one.
+  black: {
+    font: "900 100px 'Heist Black', 'Arial Black', sans-serif", cap: 0.734,
+    widths: [771, 645, 745, 709, 599, 561, 749, 727, 268, 564, 691, 548, 908, 699, 771, 633, 773, 645, 643, 663, 698, 771, 1066, 739, 741, 671, 707, 429, 623, 651, 679, 652, 671, 575, 675, 671, 573, 583, 626, 410, 382, 451, 350, 366, 350, 354, 355, 577, 349, 601, 364, 364, 672, 389, 670, 639, 867],
+  },
 };
 
 export interface Cut {
@@ -66,11 +82,10 @@ export const cutUp = (text: string, seed = 1, tidy = false): Cut[][] => {
   }));
 };
 
-/** How a letter's laid out by the page, so the drawing has somewhere to go. */
-export const cutStyle = ({ face, tall, paper }: Cut) => {
-  const size = tall / FACES[face].cap;
-  return { fontFamily: FACES[face].family, fontWeight: FACES[face].weight, fontSize: `${size.toFixed(3)}em`, margin: `0 ${((paper ? 0.1 : -0.005) / size).toFixed(3)}em` };
-};
+/** How much of the line a letter takes up, in ems, with a little room round any paper. */
+const widthOf = ({ ch, face, tall, paper }: Cut) => ((FACES[face].widths[CHARS.indexOf(ch)] ?? 600) / 1000) * (tall / FACES[face].cap) + (paper ? 0.2 : -0.01);
+/** How wide a word comes out, for the page to leave room for it. */
+export const wordWidth = (word: Cut[]) => word.reduce((sum, cut) => sum + widthOf(cut), 0);
 
 /** How far the drawing reaches past the line, in ems. */
 export const BLEED = 0.34;
@@ -88,43 +103,53 @@ export const star = (ctx: CanvasRenderingContext2D, r: number, turn = 0) => {
   ctx.closePath();
 };
 
-/** Draws `words` over `el`, whose own (see-through) letters say where they go. With a `rim` it's cut out in the ink's colour as well. */
+/** Draws `words` over `el`, where the page has left a space for each. With a `rim` it's cut out in the ink's colour as well. */
 export const drawRansom = (canvas: HTMLCanvasElement, el: HTMLElement, words: Cut[][], tone: Tone, rim: boolean) => {
   const em = parseFloat(getComputedStyle(el).fontSize), pad = BLEED * em;
-  const boxes = [...el.querySelectorAll<HTMLElement>('[data-word]')].map(w => ({ y: w.offsetTop + w.offsetHeight / 2, letters: [...w.children] as HTMLElement[] }));
-  const ctx = sizeCanvas(canvas, el.offsetWidth + pad * 2, el.offsetHeight + pad * 2);
+  const boxes = [...el.querySelectorAll<HTMLElement>('[data-word]')].map(w => ({ x: w.offsetLeft, y: w.offsetTop + w.offsetHeight / 2 }));
+  const ctx = sizeCanvas(canvas, el.offsetWidth + pad * 2, el.offsetHeight + pad * 2, true);
   if (!ctx) return;
   const [ink, edge] = INKS[tone];
   ctx.lineJoin = 'miter';
   ctx.miterLimit = 2.4;
 
-  const letters = words.flatMap((word, w) => word.map((cut, i) => {
-    const span = boxes[w].letters[i], { family, weight, cap } = FACES[cut.face], h = cut.tall * em;
-    const font = `${weight} ${h / cap}px ${family}`;
-    ctx.font = font;
-    const m = ctx.measureText(cut.ch), wide = m.actualBoundingBoxRight + m.actualBoundingBoxLeft;
-    const plain = /[a-z0-9]/i.test(cut.ch);
-    // Its own middle goes on the line's, but for punctuation, which keeps its place.
-    const y = plain ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : h / 2;
-    const x = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
-    const hw = wide / 2 + 0.1 * em, hh = h / 2 + 0.09 * em, k = 0.05 * em, s = Math.sign(cut.turn) || 1;
-    const scrap = [[-hw - k * s, -hh + k], [hw + k, -hh - k * s], [hw - k * s, hh + k], [-hw + k, hh - k * s]];
-    return { cut, font, x, y, h, wide, scrap, cx: pad + span.offsetLeft + span.offsetWidth / 2, cy: pad + boxes[w].y + cut.drop * em };
-  }));
+  const letters = words.flatMap((word, w) => {
+    let along = pad + boxes[w].x;
+    return word.map(cut => {
+      const { font, cap } = FACES[cut.face], h = cut.tall * em, size = h / cap / 100, room = widthOf(cut) * em;
+      along += room;
+      ctx.font = font;
+      const m = ctx.measureText(cut.ch), wide = (m.actualBoundingBoxRight + m.actualBoundingBoxLeft) * size;
+      // Its own middle goes on the line's, but for punctuation, which keeps its place. (In the font's units, as `size` takes them.)
+      const y = /[a-z0-9]/i.test(cut.ch) ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : h / 2 / size;
+      const x = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
+      const hw = wide / 2 + 0.1 * em, hh = h / 2 + 0.09 * em, k = 0.05 * em, s = Math.sign(cut.turn) || 1;
+      const scrap = [[-hw - k * s, -hh + k], [hw + k, -hh - k * s], [hw - k * s, hh + k], [-hw + k, hh - k * s]];
+      return { cut, font, size, x, y, h, wide, scrap, cx: along - room / 2, cy: pad + boxes[w].y + cut.drop * em };
+    });
+  });
   type Letter = (typeof letters)[number];
   const each = (draw: (l: Letter) => void) => letters.forEach(l => {
     ctx.save();
     ctx.translate(l.cx, l.cy);
     ctx.rotate((l.cut.turn * Math.PI) / 180);
-    ctx.font = l.font;
     draw(l);
     ctx.restore();
   });
+  /** The letter itself, in the colour that's set: filled, or drawn round if there's a width. */
+  const type = ({ cut, font, size, x, y }: Letter, width = 0) => {
+    ctx.save();
+    ctx.scale(size, size);
+    ctx.font = font;
+    ctx.lineWidth = width / size;
+    if (width) ctx.strokeText(cut.ch, x, y); else ctx.fillText(cut.ch, x, y);
+    ctx.restore();
+  };
   const trace = ({ scrap }: Letter) => { ctx.beginPath(); scrap.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); };
   const outline = (l: Letter, colour: string, width: number) => {
     ctx.strokeStyle = ctx.fillStyle = colour;
     ctx.lineWidth = width * em;
-    if (l.cut.paper) { trace(l); ctx.stroke(); ctx.fill(); } else ctx.strokeText(l.cut.ch, l.x, l.y);
+    if (l.cut.paper) { trace(l); ctx.stroke(); ctx.fill(); } else type(l, width * em);
   };
 
   // Every edge first, so they run together behind the letters like one cut-out.
@@ -135,7 +160,7 @@ export const drawRansom = (canvas: HTMLCanvasElement, el: HTMLElement, words: Cu
     if (paper) { ctx.fillStyle = paper === 'red' ? RED : ink; trace(l); ctx.fill(); }
     const colour = paper === 'plain' ? edge : paper ? '#ffffff' : ink;
     ctx.fillStyle = colour;
-    ctx.fillText(ch, l.x, l.y);
+    type(l);
     // An O keeps a star in its eye.
     if (/[O0]/.test(ch) && face !== 'tall') {
       ctx.beginPath();
