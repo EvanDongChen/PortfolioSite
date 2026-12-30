@@ -64,8 +64,8 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 
 .h-section { position: relative; min-height: 100vh; min-height: 100svh; }
 .h-set { position: absolute; inset: 0; overflow: clip; }
-.h-set canvas { position: sticky; top: 0; display: block; width: 100%; height: min(100%, 100vh); height: min(100%, 100svh); }
-.h-set canvas.is-whole { position: static; height: 100%; }
+.h-set > i { position: sticky; top: 0; display: block; overflow: hidden; overflow: clip; }
+.h-set canvas { display: block; max-width: none; }
 .h-wrap { position: relative; width: min(1560px, 100% - 220px); margin: 0 auto; }
 
 /* --- letters out of a ransom note ------------------------------------------------------------------------- */
@@ -368,11 +368,12 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 .h-tear i { position: absolute; inset: 0; }
 .h-tear i:nth-child(1) { background: var(--edge, var(--white)); clip-path: polygon(0 52%, 11% 30%, 17% 58%, 34% 18%, 41% 50%, 58% 26%, 66% 60%, 83% 8%, 90% 40%, 100% 14%, 100% 100%, 0 100%); }
 .h-tear i:nth-child(2) { background: var(--ground); clip-path: polygon(0 70%, 11% 47%, 17% 72%, 34% 34%, 41% 66%, 58% 41%, 66% 75%, 83% 26%, 90% 56%, 100% 31%, 100% 100%, 0 100%); }
+.h-home { background: var(--red); }
 .h-projects { --ground: var(--ink); background: var(--ink); }
-.h-experience { --ground: var(--red); --edge: var(--ink); }
+.h-experience { --ground: var(--red); --edge: var(--ink); background: var(--red); }
 .h-education { --ground: var(--ink); background: var(--ink); }
 .h-skills { --ground: var(--white); --edge: var(--ink); background: #fff; color: #000; }
-.h-contact { --ground: var(--red); --edge: var(--ink); }
+.h-contact { --ground: var(--red); --edge: var(--ink); background: var(--red); }
 
 /* --- coming on ---------------------------------------------------------------------------------------------------------- */
 

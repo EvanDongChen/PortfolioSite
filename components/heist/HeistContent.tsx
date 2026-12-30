@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Scene from '../Scene';
-import Backdrop from './Backdrop';
+import Backdrops, { SetPlace } from './Backdrops';
 import CutIn from './CutIn';
 import HeistHeader from './HeistHeader';
 import HeistHero from './HeistHero';
@@ -28,15 +28,16 @@ const HeistContent: React.FC<{ live: boolean }> = ({ live }) => {
       <HeistHeader eye={eye} onEye={toggle} />
       {blinks > 0 && <i key={blinks} className="h-blink" aria-hidden="true" />}
       <main>
+        <Backdrops eye={eye} />
         <Scene id="home" className="h-section h-home">
-          <Backdrop set="home" behind=".h-ink" eye={eye} />
+          <SetPlace set="home" behind=".h-ink" />
           <HeistHero live={live} />
         </Scene>
-        <Scene id="projects" className="h-section h-projects"><Backdrop set="projects" behind=".h-pile" eye={eye} /><Tear /><Projects /></Scene>
-        <Scene id="experience" className="h-section h-experience"><Backdrop set="experience" eye={eye} /><Tear /><Experience /></Scene>
-        <Scene id="education" className="h-section h-education"><Backdrop set="education" behind=".h-rank" eye={eye} /><Tear /><Education /></Scene>
-        <Scene id="skills" className="h-section h-skills"><Backdrop set="skills" behind=".h-skill-star" eye={eye} /><Tear /><Skills /></Scene>
-        <Scene id="contact" className="h-section h-contact"><Backdrop set="contact" eye={eye} /><Tear /><Contact /></Scene>
+        <Scene id="projects" className="h-section h-projects"><SetPlace set="projects" behind=".h-pile" /><Tear /><Projects /></Scene>
+        <Scene id="experience" className="h-section h-experience"><SetPlace set="experience" /><Tear /><Experience /></Scene>
+        <Scene id="education" className="h-section h-education"><SetPlace set="education" behind=".h-rank" /><Tear /><Education /></Scene>
+        <Scene id="skills" className="h-section h-skills"><SetPlace set="skills" behind=".h-skill-star" /><Tear /><Skills /></Scene>
+        <Scene id="contact" className="h-section h-contact"><SetPlace set="contact" /><Tear /><Contact /></Scene>
       </main>
       <CutIn />
     </>
