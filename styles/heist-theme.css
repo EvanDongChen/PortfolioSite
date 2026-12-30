@@ -277,9 +277,9 @@ html.heist-theme ::selection { background: var(--yellow); color: #000; }
 .h-job > ul > li::after { background: var(--ink); clip-path: polygon(25px 8px, calc(100% - 7px) 5px, calc(100% - 18px) calc(100% - 6px), 29px calc(100% - 7px), 26px calc(60% - 1px), 11px 50%, 25px calc(40% + 1px)); }
 .h-job > ul > li:nth-child(even) { margin-left: 26px; }
 .is-right > ul > li:nth-child(even) { margin: 0 26px 0 0; }
-.is-right > ul > li { padding: 0.86em 2.5em 0.94em 1.9em; color: var(--ink); }
-.is-right > ul > li::before { background: var(--ink); clip-path: polygon(0 2px, calc(100% - 20px) 0, calc(100% - 21px) 40%, 100% 50%, calc(100% - 20px) 60%, calc(100% - 24px) 100%, 13px calc(100% - 1px)); }
-.is-right > ul > li::after { background: var(--white); clip-path: polygon(7px 7px, calc(100% - 25px) 5px, calc(100% - 26px) calc(40% + 1px), calc(100% - 11px) 50%, calc(100% - 25px) calc(60% - 1px), calc(100% - 29px) calc(100% - 5px), 18px calc(100% - 6px)); }
+.is-right > ul > li { padding: 0.86em 2.5em 0.94em 1.9em; }
+.is-right > ul > li::before { clip-path: polygon(0 2px, calc(100% - 20px) 0, calc(100% - 21px) 40%, 100% 50%, calc(100% - 20px) 60%, calc(100% - 24px) 100%, 13px calc(100% - 1px)); }
+.is-right > ul > li::after { clip-path: polygon(7px 7px, calc(100% - 25px) 5px, calc(100% - 26px) calc(40% + 1px), calc(100% - 11px) 50%, calc(100% - 25px) calc(60% - 1px), calc(100% - 29px) calc(100% - 5px), 18px calc(100% - 6px)); }
 
 /* --- school, in chains ----------------------------------------------------------------------------------------------------- */
 
