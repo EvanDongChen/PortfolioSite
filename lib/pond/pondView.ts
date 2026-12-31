@@ -223,7 +223,8 @@ export class PondView {
     if (!this.floorImage || this.floorImage.height !== rows) this.makeFloorImage(rows);
     const regionTop = top * px;
     const regionHeight = rows * px;
-    if (regionTop !== this.regionTop || regionHeight !== this.regionHeight || viewW !== this.viewW) {
+    // Not while the last window is still waiting to be shown, or scrolling fast would put it off until the scroll ends.
+    if (!this.pendingShow && (regionTop !== this.regionTop || regionHeight !== this.regionHeight || viewW !== this.viewW)) {
       this.regionTop = regionTop;
       this.regionHeight = regionHeight;
       this.viewW = viewW;
