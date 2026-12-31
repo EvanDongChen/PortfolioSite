@@ -1,4 +1,4 @@
-import { Builder, F, G, M, SpaceCamera, SpaceScene, V3, centreAt, cross, fbm, fromScreen, norm, sphere, toScreen, uprightOn } from './space';
+import { Builder, F, G, M, Put, SpaceCamera, SpaceScene, V3, centreAt, cross, fbm, fromScreen, norm, sphere, toScreen, uprightOn } from './space';
 
 /**
  * The sky's events. A meteor shower sends streaks across wherever the visitor
@@ -31,6 +31,7 @@ export interface SpaceEvents {
 }
 
 interface Ctx {
+  put: Put;
   rand: () => number;
   k: (z: number) => number;
   sp: (z: number) => number;
@@ -78,7 +79,8 @@ export const populateEvents = (B: Builder, ctx: Ctx): SpaceEvents => {
   const sunApparent = ctx.sunR / ctx.k(ctx.sunZ);
   const mR = sunApparent * 1.08 * ctx.k(z);
   const moon = B.body({ kind: 'eclipse', name: 'eclipse moon', pos: PARKED, radius: mR });
-  sphere(B, moon, mR, ctx.sp(z), d => ({ mat: M.ash, alb: 0.2 + (fbm(d[0] * 3, d[1] * 3, d[2] * 3, 41) - 0.5) * 0.4 }));
+  // It's a while before the first one, so it's always built with the rest.
+  ctx.put(Infinity, z, mR, B => sphere(B, moon, mR, ctx.sp(z), d => ({ mat: M.ash, alb: 0.2 + (fbm(d[0] * 3, d[1] * 3, d[2] * 3, 41) - 0.5) * 0.4 })));
 
   return {
     sun, meteors, shower: 0, nextShower: 25, nextShooting: 6, spawnIn: 0,

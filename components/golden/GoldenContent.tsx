@@ -1,11 +1,10 @@
 import React, { useRef } from 'react';
 import { education, experiences, skills } from '../../data/portfolio';
-import { Project } from '../../types';
 import { GitHubIcon, LinkedInIcon, MailIcon } from '../Icons';
+import Scene from '../Scene';
 import GoldenHeader from './GoldenHeader';
 import GoldenHero from './GoldenHero';
 import { Ink, NamePlate, SceneTitle } from './Lettering';
-import Scene from './Scene';
 import SceneCanvas from './SceneCanvas';
 import TvListings from './TvListings';
 
@@ -16,7 +15,7 @@ const Experience: React.FC = () => (
   <>
     <SceneCanvas look="black" edge="up" seed={5} />
     <div className="ui-content g-wrap">
-      <SceneTitle title="Experience" tape="The story so far" />
+      <SceneTitle title="Experience" />
       <ol className="g-jobs">
         {experiences.map((job, i) => {
           const [from, to] = job.period.split(' - ');
@@ -44,7 +43,7 @@ const Education: React.FC = () => {
     <>
       <SceneCanvas look="red" edge="down" seed={8} anchor={disc} anchorShare={0.5} rings />
       <div className="ui-content g-wrap">
-        <SceneTitle title="Education" tape="After school" />
+        <SceneTitle title="Education" />
         <div className="g-school">
           <div ref={disc} className="g-grade"><Ink text={grade} face="title" /><span>{unit}</span></div>
           <div className="g-school-card">
@@ -72,7 +71,7 @@ const Skills: React.FC = () => (
   <>
     <SceneCanvas look="blue" edge="up" seed={11} />
     <div className="ui-content g-wrap">
-      <SceneTitle title="Skills" tape="Technical skills" />
+      <SceneTitle title="Skills" />
       <div className="g-boards">
         <Board title="Languages" items={skills.languages} side="left" />
         <Board title="Frameworks & Tools" items={skills.frameworksAndTools} side="right" />
@@ -93,7 +92,7 @@ const Contact: React.FC = () => (
     <SceneCanvas look="night" edge="down" seed={3} />
     <div className="ui-content g-credits">
       <div className="g-wrap">
-        <SceneTitle title="Get In Touch" tape="To be continued" />
+        <SceneTitle title="Get In Touch" />
         <p className="g-credits-note">I'm always open to new opportunities and collaborations. Feel free to reach out!</p>
       </div>
       <div className="g-tapes">
@@ -113,25 +112,21 @@ const Contact: React.FC = () => (
   </>
 );
 
-interface Props {
-  /** Whether the page has been uncovered, so the title screen can make its entrance. */
-  live: boolean;
-  searchTerm: string;
-  setSearchTerm: (term: string) => void;
-  filteredProjects: Project[];
-}
-
-/** The portfolio, staged as a game's opening: a title screen, then a scene in its own colours for each section. */
-const GoldenContent: React.FC<Props> = ({ live, ...listings }) => (
+/**
+ * The portfolio, staged as a game's opening: a title screen, then a scene in its
+ * own colours for each section. `live` once the page has been uncovered, so the
+ * title screen can make its entrance.
+ */
+const GoldenContent: React.FC<{ live: boolean }> = ({ live }) => (
   <>
     <GoldenHeader />
     <main>
-      <Scene id="home"><GoldenHero live={live} /></Scene>
-      <Scene id="projects"><TvListings {...listings} /></Scene>
-      <Scene id="experience"><Experience /></Scene>
-      <Scene id="education"><Education /></Scene>
-      <Scene id="skills"><Skills /></Scene>
-      <Scene id="contact"><Contact /></Scene>
+      <Scene className="g-section" id="home"><GoldenHero live={live} /></Scene>
+      <Scene className="g-section" id="projects"><TvListings /></Scene>
+      <Scene className="g-section" id="experience"><Experience /></Scene>
+      <Scene className="g-section" id="education"><Education /></Scene>
+      <Scene className="g-section" id="skills"><Skills /></Scene>
+      <Scene className="g-section" id="contact"><Contact /></Scene>
     </main>
   </>
 );

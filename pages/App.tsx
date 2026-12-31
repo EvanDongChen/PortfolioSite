@@ -36,6 +36,7 @@ import { useTheme, useRestoreScrollAfterSwitch } from '../contexts/ThemeContext'
 import { filterProjects, experiences, education, skills } from '../data/portfolio';
 import { UNDERWATER_COLORS, DEEPSEA_COLORS } from '../lib/themeColors';
 import { usePerformance, PerformanceTier } from '../contexts/PerformanceContext';
+import { markPageReady } from '../lib/pageTransition';
 
 const SCROLL_PARALLAX = 1.0;
 const DEFAULT_FISH_LIMIT = 75;
@@ -90,6 +91,9 @@ const App: React.FC = () => {
   const transitionTimerRef = useRef<number | null>(null);
   const silhouetteTimerRef = useRef<number | null>(null);
   useEffect(() => { fishesRef.current = fishes; }, [fishes]);
+  // The first fish mean the page can be uncovered, in time to see the rest swim in.
+  const worldUp = fishes.length > 0;
+  useEffect(() => { if (worldUp) markPageReady(); }, [worldUp]);
   useEffect(() => {
     // During a theme transition, this render still has previous theme's fish state.
     // Skip writing until the transition effect has completed to avoid cross-theme bleed.

@@ -13,6 +13,7 @@
 
 import { AlienLife, populateAliens } from './spaceAliens';
 import { SpaceEvents, populateEvents } from './spaceEvents';
+import { Rows } from '../rows';
 
 export const FOV_Y = (45 * Math.PI) / 180;
 export const focalFor = (viewH: number) => viewH / 2 / Math.tan(FOV_Y / 2);
@@ -108,7 +109,7 @@ export const OBJ_TEXELS = 5;
 // ------------------------------------------------------------------ maths ---
 
 export type V3 = [number, number, number];
-export const norm = (v: V3): V3 => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+export const norm = (v: V3): V3 => { const l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const GOLDEN = Math.PI * (3 - Math.sqrt(5));
@@ -202,7 +203,6 @@ export interface Body {
 
 export interface SpaceScene {
   solid: Float32Array;
-  solidCount: number;
   glow: Float32Array;
   glowCount: number;
   bodies: Body[];
@@ -217,8 +217,8 @@ export interface SpaceScene {
 }
 
 export class Builder {
-  solid: number[] = [];
-  glow: number[] = [];
+  solid = new Rows();
+  glow = new Rows();
   bodies: Body[] = [];
 
   body(b: Partial<Body> & { kind: BodyKind; pos: V3 }): number {
@@ -227,11 +227,11 @@ export class Builder {
   }
 
   surfel(p: V3, n: V3, r: number, mat: number, alb: number, obj: number, flags = 0) {
-    this.solid.push(p[0], p[1], p[2], n[0], n[1], n[2], r, mat, alb, obj, flags);
+    this.solid.add(p[0], p[1], p[2], n[0], n[1], n[2], r, mat, alb, obj, flags);
   }
 
   glowAt(p: V3, r: number, col: V3, obj: number, flags = 0, seed = Math.random(), len = 0) {
-    this.glow.push(p[0], p[1], p[2], r, col[0], col[1], col[2], obj, flags, seed, len);
+    this.glow.add(p[0], p[1], p[2], r, col[0], col[1], col[2], obj, flags, seed, len);
   }
 }
 
@@ -240,11 +240,12 @@ export type Surface = (d: V3) => { mat: number; alb: number; n?: V3; h?: number;
 /** Cover a sphere of radius R with surfels spaced `sp` apart. */
 export const sphere = (B: Builder, obj: number, R: number, sp: number, surface: Surface, flags = 0) => {
   const N = Math.max(24, Math.round((4 * Math.PI * R * R) / (sp * sp)));
-  for (let i = 0; i < N; i++) {
+  // Each surfel is the golden angle further round than the last.
+  const turnC = Math.cos(GOLDEN), turnS = Math.sin(GOLDEN);
+  for (let i = 0, c = 1, z = 0; i < N; i++, [c, z] = [c * turnC - z * turnS, z * turnC + c * turnS]) {
     const y = 1 - (2 * (i + 0.5)) / N;
     const r = Math.sqrt(1 - y * y);
-    const phi = i * GOLDEN;
-    const d: V3 = [Math.cos(phi) * r, y, Math.sin(phi) * r];
+    const d: V3 = [c * r, y, z * r];
     const s = surface(d);
     if (!s) continue;
     const k = R * (1 + (s.h ?? 0));
@@ -252,21 +253,23 @@ export const sphere = (B: Builder, obj: number, R: number, sp: number, surface: 
   }
 };
 
-/** Craters: centres on the sphere with angular radii. */
-const makeCraters = (rand: () => number, count: number, big: number) =>
+/** Craters: centres on the sphere with angular radii, and the cosine of how far from the centre each still shows. */
+interface Crater { c: V3; r: number; near: number }
+const makeCraters = (rand: () => number, count: number, big: number): Crater[] =>
   Array.from({ length: count }, () => {
     const d = norm([rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1]);
-    return { c: d, r: big * (0.25 + rand() ** 2 * 0.75) };
+    const r = big * (0.25 + rand() ** 2 * 0.75);
+    return { c: d, r, near: Math.cos(r * 1.35) };
   });
 
 /** Bowls darken their floors and tilt their walls, so the light catches one side. */
-const applyCraters = (d: V3, craters: { c: V3; r: number }[]) => {
+const applyCraters = (d: V3, craters: Crater[]) => {
   let alb = 0;
   let n: V3 = d;
   for (const k of craters) {
-    const ang = Math.acos(Math.min(1, Math.max(-1, dot(d, k.c))));
-    if (ang > k.r * 1.35) continue;
-    const t = ang / k.r;
+    const along = dot(d, k.c);
+    if (along < k.near) continue;
+    const t = Math.acos(Math.min(1, along)) / k.r;
     if (t < 1) {
       alb -= 0.16 * (1 - t * 0.5);
       const toward = norm([k.c[0] - d[0], k.c[1] - d[1], k.c[2] - d[2]]);
@@ -295,7 +298,7 @@ const gasGiant = (seed: number, mats: [number, number, number], bands: number, s
   return { mat, alb };
 };
 
-const rocky = (seed: number, mat: number, craters: { c: V3; r: number }[], dark = M.rock): Surface => d => {
+const rocky = (seed: number, mat: number, craters: Crater[], dark = M.rock): Surface => d => {
   const e = fbm(d[0] * 2.2, d[1] * 2.2, d[2] * 2.2, seed);
   const k = applyCraters(d, craters);
   const maria = e < 0.44;
@@ -318,7 +321,7 @@ const cloudShell = (seed: number): Surface => d => {
   return { mat: M.cloud, alb: 0.45 + (c - 0.56) * 3 };
 };
 
-const lavaWorld = (seed: number, craters: { c: V3; r: number }[]): Surface => d => {
+const lavaWorld = (seed: number, craters: Crater[]): Surface => d => {
   const e = fbm(d[0] * 2.6, d[1] * 2.6, d[2] * 2.6, seed);
   const ridge = Math.abs(fbm(d[0] * 3.4, d[1] * 3.4, d[2] * 3.4, seed + 7) - 0.5);
   if (ridge < 0.03 || e > 0.7) return { mat: M.lava, alb: 0.55 + (0.03 - Math.min(ridge, 0.03)) * 12, flags: F.emissive };
@@ -381,13 +384,24 @@ export const hexToRgb = (hex: string): V3 => [parseInt(hex.slice(1, 3), 16) / 25
 export const scaleRgb = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 export const mixRgb = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
+/**
+ * Builds something of radius `r` at page y `y`, now or with the rest (see `buildScene`).
+ * It mustn't use `rand`, whose order the whole scene hangs on, nor add any glows.
+ */
+export type Put = (y: number, z: number, r: number, add: (B: Builder) => void) => void;
+
+/** How far (CSS px) the page can have scrolled with the first screen's part of the scene still covering the window. */
+export const FIRST_SCREEN_PAD = 200;
+
 const PLANET_KINDS = ['ringed', 'rust', 'icegiant', 'earth', 'lava', 'violet', 'ice'] as const;
 
 /**
  * Builds the whole scene for a viewport `viewW` x `viewH` over a page `pageH` tall.
- * Positions depend on all three, so it is rebuilt when they change much.
+ * Positions depend on all three, so it is rebuilt when they change much. Most of its
+ * surfels are out of sight from the top of the page: given a `further` list, it leaves
+ * those there to be built afterwards, so the first screen needn't wait for them.
  */
-export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 7): SpaceScene => {
+export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 7, further?: ((B: Builder) => void)[]): SpaceScene => {
   const rand = mulberry(seed);
   const B = new Builder();
   const f = focalFor(viewH);
@@ -395,6 +409,10 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 7
   /** Where to put something so it shows at `sx` (a share of the width) when page y `y` is mid-screen. */
   const at = (sx: number, y: number, z: number): V3 => [viewW / 2 + (sx * viewW - viewW / 2) * k(z), y, z];
   const sp = (z: number) => SPACING * k(z);
+  const put: Put = (y, z, r, add) => {
+    const top = (y - viewH / 2 - r) / k(z);
+    if (further && top > viewH / 2 + FIRST_SCREEN_PAD) further.push(add); else add(B);
+  };
   // Things are drawn at a size that suits the screen: smaller on a phone.
   const s = Math.min(1.1, Math.max(0.5, viewW / 1400));
 
@@ -499,20 +517,22 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 7
     const ps = seed * 100 + i * 7;
     const planet = B.body({ kind: 'planet', name: kind, pos, radius: R, base, spin: 0.04 + rand() * 0.05, spin0: rand() * 6 });
     const crater = (n: number, big: number) => makeCraters(rand, n, big);
+    const paint = (surface: Surface) => put(pos[1], z, R, B => sphere(B, planet, R, spz, surface));
+    const rings = (body: number, r1: number, r2: number, mat: number) => put(pos[1], z, r2, B => ring(B, body, r1, r2, spz, ps, mat));
     if (kind === 'ringed') {
-      sphere(B, planet, R, spz, gasGiant(ps, [M.tan, M.amber, M.tan], 13));
+      paint(gasGiant(ps, [M.tan, M.amber, M.tan], 13));
       const r = B.body({ kind: 'ring', name: 'rings', pos, radius: R * 2.3, base, shadow: planet });
-      ring(B, r, R * 1.35, R * 2.3, spz, ps, M.ring);
+      rings(r, R * 1.35, R * 2.3, M.ring);
     } else if (kind === 'violet') {
-      sphere(B, planet, R, spz, gasGiant(ps, [M.violet, M.teal, M.violet], 10, { c: norm([0.5, 0.25, 0.8]), r: 0.22, mat: M.amber }));
+      paint(gasGiant(ps, [M.violet, M.teal, M.violet], 10, { c: norm([0.5, 0.25, 0.8]), r: 0.22, mat: M.amber }));
     } else if (kind === 'icegiant') {
-      sphere(B, planet, R, spz, gasGiant(ps, [M.teal, M.ice, M.ice], 7));
+      paint(gasGiant(ps, [M.teal, M.ice, M.ice], 7));
       const r = B.body({ kind: 'ring', name: 'rings', pos, radius: R * 1.9, base: basisFor(norm([axis[0] + 0.3, axis[1], axis[2] - 0.5])), shadow: planet });
-      ring(B, r, R * 1.5, R * 1.9, spz, ps, M.ice);
+      rings(r, R * 1.5, R * 1.9, M.ice);
     } else if (kind === 'earth') {
-      sphere(B, planet, R, spz, earthlike(ps));
+      paint(earthlike(ps));
       const cl = B.body({ kind: 'clouds', name: 'clouds', pos, radius: R * 1.04, base, spin: 0.09, shadow: -1 });
-      sphere(B, cl, R * 1.04, spz, cloudShell(ps));
+      put(pos[1], z, R * 1.04, B => sphere(B, cl, R * 1.04, spz, cloudShell(ps)));
       B.glowAt([0, 0, 0], R * 1.25, [0.12, 0.3, 0.55], planet, 0, 0);
       // Aurorae: a thin wavy ring of light hugging each pole, green, with a faint pink fringe on top.
       const au = B.body({ kind: 'aurora', name: 'aurora', pos, radius: R * 1.2, base });
@@ -528,12 +548,12 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 7
         }
       }
     } else if (kind === 'rust') {
-      sphere(B, planet, R, spz, rocky(ps, M.rust, crater(26, 0.32), M.rock));
+      paint(rocky(ps, M.rust, crater(26, 0.32), M.rock));
     } else if (kind === 'lava') {
-      sphere(B, planet, R, spz, lavaWorld(ps, crater(14, 0.25)));
+      paint(lavaWorld(ps, crater(14, 0.25)));
       B.glowAt([0, 0, 0], R * 1.3, [0.5, 0.12, 0.04], planet, G.flicker, 0.5);
     } else {
-      sphere(B, planet, R, spz, iceWorld(ps));
+      paint(iceWorld(ps));
     }
     // Moons, on tilted orbits, shadowed by their planet as they pass behind it.
     const moons = kind === 'rust' ? 2 : kind === 'earth' || kind === 'violet' || kind === 'ringed' ? 1 : kind === 'ice' ? 1 : 0;
@@ -544,7 +564,8 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 7
         kind: 'moon', name: 'moon', pos, radius: mr, base: basisFor([rand() - 0.5, -1, rand() - 0.5]), spin: 0.1, shadow: planet,
         orbit: { parent: planet, radius: orbitR, rate: (0.12 + rand() * 0.1) * (rand() < 0.5 ? -1 : 1), phase: rand() * 6.28, base: basisFor(norm([rand() - 0.5, -1, 0.35])) },
       });
-      sphere(B, moon, mr, spz, rocky(ps + 40 + m, M.moon, crater(12, 0.45), M.rock));
+      const moonscape = rocky(ps + 40 + m, M.moon, crater(12, 0.45), M.rock);
+      put(pos[1], z, orbitR + mr, B => sphere(B, moon, mr, spz, moonscape));
     }
   }
 
@@ -559,7 +580,8 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 7
       spin: (0.2 + rand() * 0.6) * (rand() < 0.5 ? -1 : 1), spin0: rand() * 6,
       drift: { vx: (belt ? 6 + rand() * 10 : (rand() - 0.5) * 8) * kz, min: viewW / 2 - span * 0.75, max: viewW / 2 + span * 0.75 },
     });
-    lumpy(B, id, R, sp(z), seed * 7 + B.bodies.length, rand() < 0.3 ? M.rust : M.rock);
+    const lumps = seed * 7 + B.bodies.length, mat = rand() < 0.3 ? M.rust : M.rock;
+    put(y, z, R * 1.4, B => lumpy(B, id, R, sp(z), lumps, mat));
   };
   const beltY = pageH * 0.55;
   for (let i = 0; i < 90; i++) rock(beltY + (rand() - 0.5) * 520 + (rand() - 0.5) * 300, -(rand() ** 1.5) * 1.2 * f + 0.1 * f, 3 + rand() ** 3 * 22, true);
@@ -582,15 +604,17 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 7
     const spd = sp(z) * 0.7;
     const r1 = rh * 1.7, r2 = rh * 4.2;
     const N = Math.round((Math.PI * (r2 * r2 - r1 * r1)) / (spd * spd));
-    for (let i = 0; i < N; i++) {
-      const rr = Math.sqrt(r1 * r1 + ((r2 * r2 - r1 * r1) * (i + 0.5)) / N);
-      const a = i * GOLDEN;
-      const u = (rr - r1) / (r2 - r1);
-      const streak = fbm(Math.cos(a) * 2 + u * 6, Math.sin(a) * 2 + u * 6, a * 0.3, seed + 77, 3);
-      const hot = 1 - u;
-      const mat = hot > 0.62 ? M.sun : M.lava;
-      B.surfel([Math.cos(a) * rr, 0, Math.sin(a) * rr], [0, 1, 0], spd * DISC, mat, Math.min(1, 0.2 + hot * 0.6 + (streak - 0.5) * 0.9), bh, F.emissive | F.twoSided | F.front);
-    }
+    put(spot.pos[1], z, r2, B => {
+      for (let i = 0; i < N; i++) {
+        const rr = Math.sqrt(r1 * r1 + ((r2 * r2 - r1 * r1) * (i + 0.5)) / N);
+        const a = i * GOLDEN;
+        const u = (rr - r1) / (r2 - r1);
+        const streak = fbm(Math.cos(a) * 2 + u * 6, Math.sin(a) * 2 + u * 6, a * 0.3, seed + 77, 3);
+        const hot = 1 - u;
+        const mat = hot > 0.62 ? M.sun : M.lava;
+        B.surfel([Math.cos(a) * rr, 0, Math.sin(a) * rr], [0, 1, 0], spd * DISC, mat, Math.min(1, 0.2 + hot * 0.6 + (streak - 0.5) * 0.9), bh, F.emissive | F.twoSided | F.front);
+      }
+    });
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * Math.PI * 2;
       const rr = rh * (2 + rand() * 1.8);
@@ -622,13 +646,12 @@ export const buildScene = (viewW: number, viewH: number, pageH: number, seed = 7
 
   // The cute ones: blips on their rocks, and saucers visiting them.
   const planets = B.bodies.map((b, i) => (b.kind === 'planet' ? i : -1)).filter(i => i >= 0);
-  const life = populateAliens(B, { rand, at, k, sp, s, f, viewW, viewH, pageH, planets, seed });
-  const events = populateEvents(B, { rand, k, sp, s, f, sunR, sunZ });
+  const life = populateAliens(B, { put, rand, at, k, sp, s, f, viewW, viewH, pageH, planets, seed });
+  const events = populateEvents(B, { put, rand, k, sp, s, f, sunR, sunZ });
 
   return {
-    solid: new Float32Array(B.solid),
-    solidCount: B.solid.length / SOLID_STRIDE,
-    glow: new Float32Array(B.glow),
+    solid: B.solid.done(),
+    glow: B.glow.done(),
     glowCount: B.glow.length / GLOW_STRIDE,
     bodies: B.bodies,
     sun: sunPos,

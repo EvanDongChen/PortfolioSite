@@ -2,6 +2,8 @@ import { stepAliens } from './spaceAliens';
 import { stepEvents } from './spaceEvents';
 import { toScreen } from './space';
 import { F, G, GLOW_STRIDE, OBJ_TEXELS, RAMPS, SHADES, SKY_PALETTE, SOLID_STRIDE, SpaceScene, poseBodies } from './space';
+import { programsReady, startProgram } from '../shaders';
+import { SurfelRuns } from '../surfelRuns';
 
 /**
  * Draws the space scene as pixel art, in three passes (after
@@ -319,20 +321,6 @@ void main() {
 
 const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
-const compile = (gl: WebGL2RenderingContext, vs: string, fs: string) => {
-  const prog = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'shader');
-    gl.attachShader(prog, sh);
-  }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link');
-  return prog;
-};
-
 export interface SpaceFrame {
   /** Viewport size in CSS pixels. */
   viewW: number;
@@ -354,7 +342,7 @@ export class SpaceView {
   private solidProg: WebGLProgram;
   private glowProg: WebGLProgram;
   private postProg: WebGLProgram;
-  private solidVao: WebGLVertexArrayObject | null = null;
+  private solids: { vao: WebGLVertexArrayObject; runs: SurfelRuns }[] = [];
   private glowVao: WebGLVertexArrayObject | null = null;
   private buffers: WebGLBuffer[] = [];
   private objTex: WebGLTexture;
@@ -371,6 +359,7 @@ export class SpaceView {
   private artH = 0;
   private floatGlow: boolean;
   private maxPoint: number;
+  private isReady = false;
   private uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
 
   constructor(private canvas: HTMLCanvasElement | OffscreenCanvas, public pixel: number) {
@@ -379,9 +368,9 @@ export class SpaceView {
     this.gl = gl;
     this.floatGlow = !!gl.getExtension('EXT_color_buffer_float');
     this.maxPoint = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1] || 64;
-    this.solidProg = compile(gl, SOLID_VS, SOLID_FS);
-    this.glowProg = compile(gl, GLOW_VS, GLOW_FS);
-    this.postProg = compile(gl, POST_VS, POST_FS);
+    this.solidProg = startProgram(gl, SOLID_VS, SOLID_FS);
+    this.glowProg = startProgram(gl, GLOW_VS, GLOW_FS);
+    this.postProg = startProgram(gl, POST_VS, POST_FS);
 
     this.objTex = gl.createTexture()!;
     this.rampTex = gl.createTexture()!;
@@ -390,13 +379,21 @@ export class SpaceView {
     gl.bindTexture(gl.TEXTURE_2D, this.rampTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, SHADES, RAMPS.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramps);
     this.nearest();
+  }
 
+  /** Whether it can draw yet; throws if its shaders won't compile. */
+  ready() {
+    if (this.isReady) return true;
+    const gl = this.gl;
+    if (!programsReady(gl, [this.solidProg, this.glowProg, this.postProg])) return false;
     gl.useProgram(this.postProg);
     gl.uniform3fv(this.u(this.postProg, 'u_sky'), new Float32Array(SKY_PALETTE.flatMap(c => hex(c).map(v => v / 255))));
     gl.uniform3fv(this.u(this.postProg, 'u_ink'), hex(SKY_PALETTE[0]).map(v => v / 255));
     gl.uniform1i(this.u(this.postProg, 'u_solid'), 0);
     gl.uniform1i(this.u(this.postProg, 'u_glow'), 1);
     gl.uniform1i(this.u(this.postProg, 'u_ramps'), 2);
+    this.isReady = true;
+    return true;
   }
 
   private u(prog: WebGLProgram, name: string) {
@@ -418,29 +415,37 @@ export class SpaceView {
   setScene(scene: SpaceScene) {
     const gl = this.gl;
     for (const b of this.buffers) gl.deleteBuffer(b);
-    if (this.solidVao) gl.deleteVertexArray(this.solidVao);
+    for (const { vao } of this.solids) gl.deleteVertexArray(vao);
     if (this.glowVao) gl.deleteVertexArray(this.glowVao);
     this.buffers = [];
+    this.solids = [];
     this.scene = scene;
     this.pose = new Float32Array(scene.bodies.length * OBJ_TEXELS * 4);
-
-    const vao = (data: Float32Array, stride: number, layout: [number, number, number][]) => {
-      const v = gl.createVertexArray()!;
-      gl.bindVertexArray(v);
-      const buf = gl.createBuffer()!;
-      this.buffers.push(buf);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      for (const [loc, size, offset] of layout) {
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, offset * 4);
-      }
-      gl.bindVertexArray(null);
-      return v;
-    };
-    this.solidVao = vao(scene.solid, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]);
+    this.addSolid(scene.solid);
     // Glow: x y z | radius | r g b object | flags seed length
-    this.glowVao = vao(scene.glow, GLOW_STRIDE, [[0, 3, 0], [1, 4, 4], [2, 1, 3], [3, 3, 8]]);
+    this.glowVao = this.upload(scene.glow, GLOW_STRIDE, [[0, 3, 0], [1, 4, 4], [2, 1, 3], [3, 3, 8]]);
+  }
+
+  /** Adds more of the scene's surfels to it: the ones for further down the page come after the first screen's. */
+  addSolid(data: Float32Array) {
+    if (!data.length) return;
+    this.solids.push({ vao: this.upload(data, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]), runs: new SurfelRuns(data, F.wobble) });
+  }
+
+  private upload(data: Float32Array, stride: number, layout: [number, number, number][]) {
+    const gl = this.gl;
+    const v = gl.createVertexArray()!;
+    gl.bindVertexArray(v);
+    const buf = gl.createBuffer()!;
+    this.buffers.push(buf);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    for (const [loc, size, offset] of layout) {
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, offset * 4);
+    }
+    gl.bindVertexArray(null);
+    return v;
   }
 
   /** Sizes the canvas and the targets for a viewport; returns the canvas size in art pixels. */
@@ -495,6 +500,7 @@ export class SpaceView {
     this.nearest();
 
     const f = scene.focal;
+    const eye = { x: fr.viewW / 2 + fr.offX, y: fr.scrollY + fr.viewH / 2 + fr.offY, f, offX: fr.offX, offY: fr.offY, viewW: this.artW * this.pixel, viewH: this.artH * this.pixel };
     const camera = (prog: WebGLProgram) => {
       gl.useProgram(prog);
       gl.uniform3f(this.u(prog, 'u_cam'), fr.viewW / 2 + fr.offX, fr.scrollY + fr.viewH / 2 + fr.offY, f);
@@ -524,8 +530,10 @@ export class SpaceView {
     gl.uniform3f(this.u(this.solidProg, 'u_sun'), scene.sun[0], scene.sun[1], scene.sun[2]);
     gl.uniform1f(this.u(this.solidProg, 'u_sunGain'), light.sun);
     gl.uniform1f(this.u(this.solidProg, 'u_frizz'), light.frizz);
-    gl.bindVertexArray(this.solidVao);
-    gl.drawArrays(gl.POINTS, 0, scene.solidCount);
+    for (const { vao, runs } of this.solids) {
+      gl.bindVertexArray(vao);
+      runs.draw(gl, this.pose, eye);
+    }
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.glowFbo);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -571,7 +579,7 @@ export class SpaceView {
   dispose() {
     const gl = this.gl;
     for (const b of this.buffers) gl.deleteBuffer(b);
-    for (const v of [this.solidVao, this.glowVao]) if (v) gl.deleteVertexArray(v);
+    for (const v of [...this.solids.map(s => s.vao), this.glowVao]) if (v) gl.deleteVertexArray(v);
     for (const t of [this.solidTex, this.glowTex, this.objTex, this.rampTex]) if (t) gl.deleteTexture(t);
     for (const fb of [this.solidFbo, this.glowFbo]) if (fb) gl.deleteFramebuffer(fb);
     if (this.depth) gl.deleteRenderbuffer(this.depth);

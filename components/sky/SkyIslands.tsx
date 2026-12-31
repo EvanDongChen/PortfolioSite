@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { SkyScene, buildScene } from '../../lib/sky/sky';
+import { SkyScene, buildScene, setFoot } from '../../lib/sky/sky';
 import { startEvent } from '../../lib/sky/skyEvents';
 import { callDragon, threadArch } from '../../lib/sky/skyLife';
 import { dropSeeds, scatterSheep } from '../../lib/sky/skyFolk';
@@ -7,6 +7,7 @@ import { callWhale, soakSheep } from '../../lib/sky/skyCritters';
 import { SkyDebugActions } from './SkyDebugPanel';
 import { SkyView } from '../../lib/sky/skyView';
 import { usePerformance, PerformanceTier } from '../../contexts/PerformanceContext';
+import { Stage, makeStage, measure } from '../../lib/stage';
 
 // Screen pixels per art pixel; phones get a finer grid so the dragon keeps its detail.
 const PIXEL_SIZE: Record<PerformanceTier, number> = { high: 4, medium: 5, low: 6 };
@@ -14,6 +15,8 @@ const pixelFor = (tier: PerformanceTier, w: number) => (w < 640 ? Math.max(3, PI
 /** How far the camera leans with the pointer, in CSS pixels at the content's depth. */
 const LEAN = 36;
 const REBUILD_MS = 250;
+
+const takeStage = makeStage('sky', 'sky-islands', canvas => new SkyView(canvas, PIXEL_SIZE.high), () => new Worker(new URL('../../lib/sky/skyWorker.ts', import.meta.url), { type: 'module' }));
 
 interface SkyIslandsProps {
   onReady: () => void;
@@ -29,7 +32,7 @@ interface SkyIslandsProps {
  * parallax behind. The pointer leans the camera a little, to show it's 3D.
  */
 const SkyIslands: React.FC<SkyIslandsProps> = ({ onReady, debug }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const { tier, reducedMotion, frameRate } = usePerformance();
   const settings = useRef({ tier, reducedMotion, frameRate });
   settings.current = { tier, reducedMotion, frameRate };
@@ -39,45 +42,39 @@ const SkyIslands: React.FC<SkyIslandsProps> = ({ onReady, debug }) => {
   debugRef.current = debug;
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    let view: SkyView;
+    let stage: Stage<SkyView>;
     try {
-      view = new SkyView(canvas, pixelFor(settings.current.tier, window.innerWidth));
+      stage = takeStage();
     } catch {
       readyRef.current();
       return;
     }
-    let built = { w: 0, h: 0, page: 0 };
+    const { canvas, view, worker, ahead } = stage;
+    hostRef.current?.append(canvas);
+    let built = ahead?.layout ?? measure('sky');
     let hasScene = false;
-    // The scene takes a moment to build, so it's built in a worker where possible.
-    let worker: Worker | null = null;
-    try {
-      worker = new Worker(new URL('../../lib/sky/skyWorker.ts', import.meta.url), { type: 'module' });
-    } catch {
-      worker = null;
-    }
     let buildId = 0;
-    if (worker) {
-      worker.onmessage = (e: MessageEvent<{ id: number; scene: SkyScene }>) => {
-        if (e.data.id !== buildId) return;
-        view.setScene(e.data.scene);
-        hasScene = true;
-      };
-    }
-    const build = () => {
-      const w = window.innerWidth, h = window.innerHeight;
-      const page = Math.max(document.documentElement.scrollHeight, h);
-      built = { w, h, page };
-      if (worker) worker.postMessage({ id: ++buildId, w, h, page });
-      else { view.setScene(buildScene(w, h, page)); hasScene = true; }
+    // The scene takes a moment to build, so it's built in a worker where possible.
+    const onMail = (e: MessageEvent<{ id: number; scene: SkyScene }>) => {
+      const { id, scene } = e.data;
+      if (id !== buildId) return;
+      setFoot(scene, measure('sky').page);
+      view.setScene(scene);
+      hasScene = true;
     };
-    build();
+    if (worker) worker.onmessage = onMail;
+    const build = () => {
+      built = measure('sky');
+      if (worker) worker.postMessage({ id: ++buildId, ...built });
+      else { view.setScene(buildScene(built.w, built.h, built.page)); hasScene = true; }
+    };
+    // A scene that was started on before the page was up is here already, or on its way.
+    if (ahead) ahead.mail.forEach(onMail);
+    else build();
 
     let rebuildTimer = 0;
     const maybeRebuild = () => {
-      const w = window.innerWidth, h = window.innerHeight;
-      const page = document.documentElement.scrollHeight;
+      const { w, h, page } = measure('sky');
       if (w === built.w && Math.abs(h - built.h) < built.h * 0.2 && Math.abs(page - built.page) < built.page * 0.08) return;
       clearTimeout(rebuildTimer);
       rebuildTimer = window.setTimeout(build, REBUILD_MS);
@@ -129,7 +126,15 @@ const SkyIslands: React.FC<SkyIslandsProps> = ({ onReady, debug }) => {
     let shownShift = NaN;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (!hasScene) return;
+      // The shaders compile while the scene's being built. If they won't, the page does without it.
+      try {
+        if (!hasScene || !view.ready()) return;
+      } catch (err) {
+        if (import.meta.env.DEV) console.error(err);
+        cancelAnimationFrame(raf);
+        readyRef.current();
+        return;
+      }
       const { tier: t, reducedMotion: still, frameRate: fps } = settings.current;
       if (now - lastDraw < 1000 / fps - 2) return;
       const dt = Math.min(0.1, (now - last) / 1000) * speed;
@@ -169,18 +174,12 @@ const SkyIslands: React.FC<SkyIslandsProps> = ({ onReady, debug }) => {
       document.removeEventListener('visibilitychange', onVisibility);
       worker?.terminate();
       view.dispose();
+      canvas.remove();
       if (debugRef.current) debugRef.current.current = null;
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="sky-islands fixed left-0 top-0 pointer-events-none"
-      style={{ zIndex: 0, imageRendering: 'pixelated' }}
-    />
-  );
+  return <div ref={hostRef} aria-hidden="true" />;
 };
 
 export default SkyIslands;

@@ -2,6 +2,8 @@ import { BUBBLE_GROW, stepLife } from './hotpotLife';
 import { stepEvents } from './hotpotEvents';
 import { stepSauce } from './hotpotSauce';
 import { BROTH_PALETTE, F, G, PALETTE_SIDE, GLOW_STRIDE, HotpotScene, OBJ_TEXELS, RAMPS, SHADES, SOLID_STRIDE, poseBodies } from './hotpot';
+import { programsReady, startProgram } from '../shaders';
+import { SurfelRuns } from '../surfelRuns';
 
 /**
  * Draws the hot pot as pixel art, in three passes (as the space page does):
@@ -237,7 +239,12 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-const POST_FS = `#version 300 es
+/**
+ * The pixel pass is two programs, the broth and then the food over it. As one they
+ * took the graphics driver two and a half seconds to compile the first time, which
+ * was all a first visit's wait; apart they take half that, side by side.
+ */
+const POST_HEAD = `#version 300 es
 precision highp float;
 uniform sampler2D u_solid;
 uniform sampler2D u_glow;
@@ -267,6 +274,60 @@ uniform vec3 u_light;
 out vec4 o;
 const float BAYER[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
 
+`;
+
+const FOOD_FS = `${POST_HEAD}
+int cover(ivec2 p) {
+  int n = 0;
+  for (int i = 0; i < 4; i++) if (texelFetch(u_solid, p * 2 + ivec2(i & 1, i >> 1), 0).a > 0.5) n++;
+  return n;
+}
+
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 s[4];
+  int n = 0;
+  for (int i = 0; i < 4; i++) { s[i] = texelFetch(u_solid, p * 2 + ivec2(i & 1, i >> 1), 0); if (s[i].a > 0.5) n++; }
+  if (n < 2) discard;
+  ivec2 ab = p % 4;
+  float bay = (BAYER[ab.y * 4 + ab.x] + 0.5) / 16.0;
+  int best = 0, bestVotes = 0;
+  for (int i = 0; i < 4; i++) {
+    if (s[i].a < 0.5) continue;
+    int v = 0;
+    for (int j = 0; j < 4; j++) if (s[j].a > 0.5 && abs(s[j].r - s[i].r) < 0.002 && abs(s[j].g - s[i].g) < 0.002) v++;
+    if (v > bestVotes) { bestVotes = v; best = i; }
+  }
+  float h = (s[best].b - 0.25) * 512.0;
+  // Just under the surface it shows through in its own colours, a step or two darker; deeper, it's only a
+  // darker patch of broth in its shape (see BROTH_FS). So something rising can be watched coming up.
+  if (h < -11.0) discard;
+  int mat = int(s[best].r * 255.0 + 0.5);
+  int shade = int(s[best].g * 255.0 + 0.5);
+  int open = 0;
+  if (cover(p + ivec2(1, 0)) < 2) open++;
+  if (cover(p - ivec2(1, 0)) < 2) open++;
+  if (cover(p + ivec2(0, 1)) < 2) open++;
+  if (cover(p - ivec2(0, 1)) < 2) open++;
+  // Never down to the darkest step, which would read as an outline.
+  if (open > 0 && open < 4) shade = shade >= 3 ? min(shade + 1, ${SHADES - 1}) : max(shade - 1, 1);
+  if (h < -2.5) shade = max(min(shade, 3) - (h < -6.0 ? 2 : 1), 0);
+  vec3 col = texelFetch(u_ramps, ivec2(shade, mat), 0).rgb;
+  // Steam and spray that drift over it, dithered in as their own colour.
+  vec4 ov = vec4(0.0);
+  for (int i = 0; i < 4; i++) ov += texelFetch(u_glow, p * 2 + ivec2(i & 1, i >> 1), 0);
+  ov *= 0.25;
+  if (ov.a > 0.03) {
+    vec3 oc = ov.rgb / max(ov.a, 1e-3) * 0.9 + col * 0.4;
+    float bd = 1e9;
+    vec3 pk = oc;
+    for (int i = 0; i < ${BROTH_PALETTE.length}; i++) { vec3 e = u_pal[i] - oc; float dd = dot(e, e); if (dd < bd) { bd = dd; pk = u_pal[i]; } }
+    if (clamp(ov.a * 1.2, 0.0, 0.22) > bay) col = pk;
+  }
+  o = vec4(col, 1.0);
+}`;
+
+const BROTH_FS = `${POST_HEAD}
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -275,12 +336,6 @@ float vn(vec2 p) {
 }
 float fbm2(vec2 p) { return vn(p) * 0.55 + vn(p * 2.03 + 7.1) * 0.3 + vn(p * 4.1 + 3.3) * 0.15; }
 vec3 hex(float r, float g, float b) { return vec3(r, g, b) / 255.0; }
-
-int cover(ivec2 p) {
-  int n = 0;
-  for (int i = 0; i < 4; i++) if (texelFetch(u_solid, p * 2 + ivec2(i & 1, i >> 1), 0).a > 0.5) n++;
-  return n;
-}
 
 /** Signed distance from the divider's centre line (negative on the mala side). */
 float wallDist(vec2 w) {
@@ -498,53 +553,20 @@ void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   // The page point under this art pixel (the canvas's rows run bottom-up), on the broth's plane.
   vec2 w = vec2((float(p.x) + 0.5) * u_px, (u_artH - float(p.y) - 0.5) * u_px + u_scroll);
-  vec4 s[4];
   int n = 0;
-  for (int i = 0; i < 4; i++) { s[i] = texelFetch(u_solid, p * 2 + ivec2(i & 1, i >> 1), 0); if (s[i].a > 0.5) n++; }
+  float low = 1.0, depth = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec4 s = texelFetch(u_solid, p * 2 + ivec2(i & 1, i >> 1), 0);
+    if (s.a < 0.5) continue;
+    if (n == 0) depth = (0.25 - s.b) * 512.0;
+    low = min(low, s.b);
+    n++;
+  }
+  // Something's deep under the surface here; or if none of it's deep, the food pass covers this pixel.
+  bool under = n >= 2;
+  if (under && (0.25 - low) * 512.0 <= 11.0) discard;
   ivec2 ab = p % 4;
   float bay = (BAYER[ab.y * 4 + ab.x] + 0.5) / 16.0;
-  bool under = false;
-  float depth = 0.0;
-  if (n >= 2) {
-    int best = 0, bestVotes = 0;
-    for (int i = 0; i < 4; i++) {
-      if (s[i].a < 0.5) continue;
-      int v = 0;
-      for (int j = 0; j < 4; j++) if (s[j].a > 0.5 && abs(s[j].r - s[i].r) < 0.002 && abs(s[j].g - s[i].g) < 0.002) v++;
-      if (v > bestVotes) { bestVotes = v; best = i; }
-    }
-    float h = (s[best].b - 0.25) * 512.0;
-    // Just under the surface it shows through in its own colours, a step or two darker; deeper, it's only a
-    // darker patch of broth in its shape (see below). So something rising can be watched coming up.
-    depth = -h;
-    under = h < -11.0;
-    if (!under) {
-      int mat = int(s[best].r * 255.0 + 0.5);
-      int shade = int(s[best].g * 255.0 + 0.5);
-      int open = 0;
-      if (cover(p + ivec2(1, 0)) < 2) open++;
-      if (cover(p - ivec2(1, 0)) < 2) open++;
-      if (cover(p + ivec2(0, 1)) < 2) open++;
-      if (cover(p - ivec2(0, 1)) < 2) open++;
-      // Never down to the darkest step, which would read as an outline.
-      if (open > 0 && open < 4) shade = shade >= 3 ? min(shade + 1, ${SHADES - 1}) : max(shade - 1, 1);
-      if (h < -2.5) shade = max(min(shade, 3) - (h < -6.0 ? 2 : 1), 0);
-      vec3 col = texelFetch(u_ramps, ivec2(shade, mat), 0).rgb;
-      // Steam and spray that drift over it, dithered in as their own colour.
-      vec4 ov = vec4(0.0);
-      for (int i = 0; i < 4; i++) ov += texelFetch(u_glow, p * 2 + ivec2(i & 1, i >> 1), 0);
-      ov *= 0.25;
-      if (ov.a > 0.03) {
-        vec3 oc = ov.rgb / max(ov.a, 1e-3) * 0.9 + col * 0.4;
-        float bd = 1e9;
-        vec3 pk = oc;
-        for (int i = 0; i < ${BROTH_PALETTE.length}; i++) { vec3 e = u_pal[i] - oc; float dd = dot(e, e); if (dd < bd) { bd = dd; pk = u_pal[i]; } }
-        if (clamp(ov.a * 1.2, 0.0, 0.22) > bay) col = pk;
-      }
-      o = vec4(col, 1.0);
-      return;
-    }
-  }
   vec3 c = broth(w);
   // Something just under the surface: a darker patch of broth in its shape.
   if (under) c *= mix(0.55, 0.85, clamp((depth - 11.0) / 24.0, 0.0, 1.0));
@@ -606,20 +628,6 @@ void main() {
 
 const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
-const compile = (gl: WebGL2RenderingContext, vs: string, fs: string) => {
-  const prog = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'shader');
-    gl.attachShader(prog, sh);
-  }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link');
-  return prog;
-};
-
 /** The lamp overhead: up and to the left, so shadows fall down and to the right. */
 const LIGHT = (() => { const v = [-0.35, -0.5, 1]; const l = Math.hypot(...v); return v.map(x => x / l); })();
 
@@ -640,8 +648,10 @@ export class HotpotView {
   private gl: WebGL2RenderingContext;
   private solidProg: WebGLProgram;
   private glowProg: WebGLProgram;
-  private postProg: WebGLProgram;
+  private brothProg: WebGLProgram;
+  private foodProg: WebGLProgram;
   private solidVao: WebGLVertexArrayObject | null = null;
+  private solidRuns: SurfelRuns | null = null;
   private glowVao: WebGLVertexArrayObject | null = null;
   private buffers: WebGLBuffer[] = [];
   private objTex: WebGLTexture;
@@ -651,7 +661,7 @@ export class HotpotView {
   private depth: WebGLRenderbuffer | null = null;
   private solidFbo: WebGLFramebuffer | null = null;
   private glowFbo: WebGLFramebuffer | null = null;
-  /** How much finishing the broth gets: 2 on the high tier, 1 medium, 0 low (see the post shader). */
+  /** How much finishing the broth gets: 2 on the high tier, 1 medium, 0 low (see BROTH_FS). */
   quality = 2;
   /** The scene being drawn, for the debug tools. */
   scene: HotpotScene | null = null;
@@ -664,6 +674,7 @@ export class HotpotView {
   private rippleBuf = new Float32Array(MAX_RIPPLES * 4);
   private bubbleBuf = new Float32Array(MAX_BUBBLES * 4);
   private ringBuf = new Float32Array(MAX_RINGS * 4);
+  private isReady = false;
   private uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
 
   constructor(private canvas: HTMLCanvasElement | OffscreenCanvas, public pixel: number) {
@@ -672,9 +683,10 @@ export class HotpotView {
     this.gl = gl;
     this.floatGlow = !!gl.getExtension('EXT_color_buffer_float');
     this.maxPoint = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1] || 64;
-    this.solidProg = compile(gl, SOLID_VS, SOLID_FS);
-    this.glowProg = compile(gl, GLOW_VS, GLOW_FS);
-    this.postProg = compile(gl, POST_VS, POST_FS);
+    this.solidProg = startProgram(gl, SOLID_VS, SOLID_FS);
+    this.glowProg = startProgram(gl, GLOW_VS, GLOW_FS);
+    this.brothProg = startProgram(gl, POST_VS, BROTH_FS);
+    this.foodProg = startProgram(gl, POST_VS, FOOD_FS);
 
     this.objTex = gl.createTexture()!;
     this.rampTex = gl.createTexture()!;
@@ -683,13 +695,23 @@ export class HotpotView {
     gl.bindTexture(gl.TEXTURE_2D, this.rampTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, SHADES, RAMPS.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramps);
     this.nearest();
+  }
 
-    gl.useProgram(this.postProg);
-    gl.uniform3fv(this.u(this.postProg, 'u_pal'), new Float32Array(BROTH_PALETTE.flatMap(c => hex(c).map(v => v / 255))));
-    gl.uniform1fv(this.u(this.postProg, 'u_palSide'), new Float32Array(PALETTE_SIDE));
-    gl.uniform1i(this.u(this.postProg, 'u_solid'), 0);
-    gl.uniform1i(this.u(this.postProg, 'u_glow'), 1);
-    gl.uniform1i(this.u(this.postProg, 'u_ramps'), 2);
+  /** Whether it can draw yet; throws if its shaders won't compile. */
+  ready() {
+    if (this.isReady) return true;
+    const gl = this.gl;
+    if (!programsReady(gl, [this.solidProg, this.glowProg, this.brothProg, this.foodProg])) return false;
+    for (const post of [this.brothProg, this.foodProg]) {
+      gl.useProgram(post);
+      gl.uniform3fv(this.u(post, 'u_pal'), new Float32Array(BROTH_PALETTE.flatMap(c => hex(c).map(v => v / 255))));
+      gl.uniform1fv(this.u(post, 'u_palSide'), new Float32Array(PALETTE_SIDE));
+      gl.uniform1i(this.u(post, 'u_solid'), 0);
+      gl.uniform1i(this.u(post, 'u_glow'), 1);
+      gl.uniform1i(this.u(post, 'u_ramps'), 2);
+    }
+    this.isReady = true;
+    return true;
   }
 
   private u(prog: WebGLProgram, name: string) {
@@ -732,6 +754,7 @@ export class HotpotView {
       return v;
     };
     this.solidVao = vao(scene.solid, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]);
+    this.solidRuns = new SurfelRuns(scene.solid, F.curl | F.curl2 | F.flake | F.ripple | F.slosh, 45);
     this.glowVao = vao(scene.glow, GLOW_STRIDE, [[0, 3, 0], [1, 4, 4], [2, 1, 3], [3, 3, 8]]);
   }
 
@@ -788,6 +811,7 @@ export class HotpotView {
     this.nearest();
 
     const f = scene.focal;
+    const eye = { x: fr.viewW / 2 + fr.offX, y: fr.scrollY + fr.viewH / 2 + fr.offY, f, offX: fr.offX, offY: fr.offY, viewW: this.artW * this.pixel, viewH: this.artH * this.pixel };
     const camera = (prog: WebGLProgram) => {
       gl.useProgram(prog);
       gl.uniform3f(this.u(prog, 'u_cam'), fr.viewW / 2 + fr.offX, fr.scrollY + fr.viewH / 2 + fr.offY, f);
@@ -816,7 +840,7 @@ export class HotpotView {
     camera(this.solidProg);
     gl.uniform3f(this.u(this.solidProg, 'u_light'), LIGHT[0], LIGHT[1], LIGHT[2]);
     gl.bindVertexArray(this.solidVao);
-    gl.drawArrays(gl.POINTS, 0, scene.solidCount);
+    this.solidRuns?.draw(gl, this.pose, eye);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.glowFbo);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -836,7 +860,7 @@ export class HotpotView {
     gl.depthMask(true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.artW, this.artH);
-    const post = this.postProg;
+    const post = this.brothProg;
     gl.useProgram(post);
     gl.uniform1f(this.u(post, 'u_time'), fr.time);
     gl.uniform1f(this.u(post, 'u_scroll'), fr.scrollY);
@@ -893,6 +917,8 @@ export class HotpotView {
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.rampTex);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.useProgram(this.foodProg);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.activeTexture(gl.TEXTURE0);
   }
 
@@ -904,7 +930,7 @@ export class HotpotView {
     for (const t of [this.solidTex, this.glowTex, this.objTex, this.rampTex]) if (t) gl.deleteTexture(t);
     for (const fb of [this.solidFbo, this.glowFbo]) if (fb) gl.deleteFramebuffer(fb);
     if (this.depth) gl.deleteRenderbuffer(this.depth);
-    for (const p of [this.solidProg, this.glowProg, this.postProg]) gl.deleteProgram(p);
+    for (const p of [this.solidProg, this.glowProg, this.brothProg, this.foodProg]) gl.deleteProgram(p);
     this.buffers = [];
     this.scene = null;
   }

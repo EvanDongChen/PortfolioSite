@@ -5,6 +5,7 @@ import { FromPond, PondAdoption, PondEngine, PondEngineInit, PondInspected, ToPo
 import { POND_ADOPTION_KEY, displayName, loadAdoption, saveAdoption } from '../../lib/adoption';
 import PixelMeter from '../PixelMeter';
 import { useIsMobile } from '../../lib/useIsMobile';
+import { heroSlide } from '../../lib/heroSlide';
 import PondDebugPanel, { PondDebugActions } from './PondDebugPanel';
 import { usePerformance, PerformanceTier } from '../../contexts/PerformanceContext';
 
@@ -23,8 +24,9 @@ const heroZones = (px: number) => {
     .map(el => el.getBoundingClientRect())
     .filter(r => r.width > 0 && r.height > 0);
   if (!items.length) return [];
-  const top = Math.min(...items.map(r => r.top)) + window.scrollY - HERO_CLEARANCE;
-  const bottom = Math.max(...items.map(r => r.bottom)) + window.scrollY + HERO_CLEARANCE;
+  const y = window.scrollY - heroSlide();
+  const top = Math.min(...items.map(r => r.top)) + y - HERO_CLEARANCE;
+  const bottom = Math.max(...items.map(r => r.bottom)) + y + HERO_CLEARANCE;
   const left = Math.min(...items.map(r => r.left)) - HERO_CLEARANCE;
   const right = Math.max(...items.map(r => r.right)) + HERO_CLEARANCE;
   return [{ x0: left / px, z0: top / px, x1: right / px, z1: bottom / px }];

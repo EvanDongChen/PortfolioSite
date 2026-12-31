@@ -1,6 +1,8 @@
 import { stepLife } from './skyLife';
 import { stepEvents } from './skyEvents';
 import { F, G, GLOW_STRIDE, OBJ_TEXELS, RAMPS, SHADES, SKY_BOTTOM, SKY_PALETTE, SKY_TOP, SOLID_STRIDE, SkyScene, poseBodies } from './sky';
+import { programsReady, startProgram } from '../shaders';
+import { SurfelRuns } from '../surfelRuns';
 
 /**
  * Draws the sky islands as pixel art, in the space page's three passes (see
@@ -259,20 +261,6 @@ const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5),
 const rgb = (h: string) => hex(h).map(v => v / 255);
 const mix = (a: number[], b: number[], t: number) => a.map((v, i) => v + (b[i] - v) * t);
 
-const compile = (gl: WebGL2RenderingContext, vs: string, fs: string) => {
-  const prog = gl.createProgram()!;
-  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const sh = gl.createShader(type)!;
-    gl.shaderSource(sh, src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'shader');
-    gl.attachShader(prog, sh);
-  }
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link');
-  return prog;
-};
-
 export interface SkyFrame {
   viewW: number;
   viewH: number;
@@ -291,6 +279,7 @@ export class SkyView {
   private glowProg: WebGLProgram;
   private postProg: WebGLProgram;
   private solidVao: WebGLVertexArrayObject | null = null;
+  private solidRuns: SurfelRuns | null = null;
   private glowVao: WebGLVertexArrayObject | null = null;
   private buffers: WebGLBuffer[] = [];
   private objTex: WebGLTexture;
@@ -306,6 +295,7 @@ export class SkyView {
   private artH = 0;
   private floatGlow: boolean;
   private maxPoint: number;
+  private isReady = false;
   private uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
 
   constructor(private canvas: HTMLCanvasElement | OffscreenCanvas, public pixel: number) {
@@ -314,9 +304,9 @@ export class SkyView {
     this.gl = gl;
     this.floatGlow = !!gl.getExtension('EXT_color_buffer_float');
     this.maxPoint = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1] || 64;
-    this.solidProg = compile(gl, SOLID_VS, SOLID_FS);
-    this.glowProg = compile(gl, GLOW_VS, GLOW_FS);
-    this.postProg = compile(gl, POST_VS, POST_FS);
+    this.solidProg = startProgram(gl, SOLID_VS, SOLID_FS);
+    this.glowProg = startProgram(gl, GLOW_VS, GLOW_FS);
+    this.postProg = startProgram(gl, POST_VS, POST_FS);
 
     this.objTex = gl.createTexture()!;
     this.rampTex = gl.createTexture()!;
@@ -325,12 +315,20 @@ export class SkyView {
     gl.bindTexture(gl.TEXTURE_2D, this.rampTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, SHADES, RAMPS.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, ramps);
     this.nearest();
+  }
 
+  /** Whether it can draw yet; throws if its shaders won't compile. */
+  ready() {
+    if (this.isReady) return true;
+    const gl = this.gl;
+    if (!programsReady(gl, [this.solidProg, this.glowProg, this.postProg])) return false;
     gl.useProgram(this.postProg);
     gl.uniform3fv(this.u(this.postProg, 'u_sky'), new Float32Array(SKY_PALETTE.flatMap(rgb)));
     gl.uniform1i(this.u(this.postProg, 'u_solid'), 0);
     gl.uniform1i(this.u(this.postProg, 'u_glow'), 1);
     gl.uniform1i(this.u(this.postProg, 'u_ramps'), 2);
+    this.isReady = true;
+    return true;
   }
 
   private u(prog: WebGLProgram, name: string) {
@@ -373,6 +371,7 @@ export class SkyView {
       return v;
     };
     this.solidVao = vao(scene.solid, SOLID_STRIDE, [[0, 3, 0], [1, 3, 3], [2, 4, 6], [3, 1, 10]]);
+    this.solidRuns = new SurfelRuns(scene.solid, F.wobble | F.trail);
     this.glowVao = vao(scene.glow, GLOW_STRIDE, [[0, 3, 0], [1, 4, 4], [2, 1, 3], [3, 3, 8]]);
   }
 
@@ -427,6 +426,7 @@ export class SkyView {
     this.nearest();
 
     const f = scene.focal;
+    const eye = { x: fr.viewW / 2 + fr.offX, y: fr.scrollY + fr.viewH / 2 + fr.offY, f, offX: fr.offX, offY: fr.offY, viewW: this.artW * this.pixel, viewH: this.artH * this.pixel };
     const camera = (prog: WebGLProgram) => {
       gl.useProgram(prog);
       gl.uniform3f(this.u(prog, 'u_cam'), fr.viewW / 2 + fr.offX, fr.scrollY + fr.viewH / 2 + fr.offY, f);
@@ -456,7 +456,7 @@ export class SkyView {
     gl.uniform3fv(this.u(this.solidProg, 'u_sun'), SUN_DIR);
     gl.uniform1f(this.u(this.solidProg, 'u_sunGain'), light.sun);
     gl.bindVertexArray(this.solidVao);
-    gl.drawArrays(gl.POINTS, 0, scene.solidCount);
+    this.solidRuns?.draw(gl, this.pose, eye);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.glowFbo);
     gl.clear(gl.COLOR_BUFFER_BIT);

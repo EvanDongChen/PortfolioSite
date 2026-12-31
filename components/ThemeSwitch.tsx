@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Page, useTheme } from '../contexts/ThemeContext';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Page, preparePage, useTheme } from '../contexts/ThemeContext';
 import './ThemeSwitch.css';
 
 // The pages on the switch; the aquarium is archived, in the settings panel.
@@ -19,9 +19,15 @@ const ICONS: Record<SwitchPage, string[]> = {
   hotpot: ['..X...X...X.', '.X...X...X..', '..X...X...X.', '............', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '..XXXXXXXX..'],
   // An old television, aerials up.
   golden: ['...X....X...', '....X..X....', '.....XX.....', 'XXXXXXXXXXXX', 'XOOOOOOOXXXX', 'XOOOOOOOXOXX', 'XOOOOOOOXXXX', 'XOOOOOOOXOXX', 'XXXXXXXXXXXX', '..XX....XX..'],
+  // A crescent moon, and the star beside it.
+  moon: ['....XXXX....', '..XXXX......', '.XXXX.....X.', 'XXXX.....XXX', 'XXXX......X.', 'XXXX........', 'XXXX........', 'XXXXX......X', '.XXXXXX..XXX', '..XXXXXXXXX.', '....XXXXX...'],
+  // A mask for the eyes.
+  heist: ['XX........XX', 'XXXX....XXXX', 'XXXXXXXXXXXX', 'XXXXXXXXXXXX', 'XOOOXXXXOOOX', 'XXOOOXXOOOXX', '.XXXXXXXXXX.', '..XXXXXXXX..', '....X..X....'],
   // A lily pad with a frog's eyes peeping over it.
   pond: ['...XX..XX...', '...XX..XX...', '............', '...XXXX.....', '.XXXXXXXX...', 'XXXXXXXXX..X', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '...XXXXXX...'],
 };
+/** In rows of three, a kind to a row: the sprite worlds, the 3D ones, and the flat ones. */
+const COLUMNS = 3;
 const PAGES: { page: SwitchPage; label: string }[] = [
   { page: 'reef', label: 'Pixel reef' },
   { page: 'pond', label: 'Pixel pond' },
@@ -30,6 +36,8 @@ const PAGES: { page: SwitchPage; label: string }[] = [
   { page: 'sky', label: 'Sky islands' },
   { page: 'hotpot', label: 'Hotpot' },
   { page: 'golden', label: 'Golden channel' },
+  { page: 'moon', label: 'Full moon' },
+  { page: 'heist', label: 'Phantom heist' },
 ];
 
 const Icon: React.FC<{ page: SwitchPage }> = ({ page }) => {
@@ -41,142 +49,158 @@ const Icon: React.FC<{ page: SwitchPage }> = ({ page }) => {
   );
 };
 
-/** Narrow or short screens, where the seven stops would stand over the page's text. */
-const COMPACT = '(max-width: 767px), (max-height: 690px)';
-const useCompact = () => {
-  const [compact, setCompact] = useState(() => window.matchMedia?.(COMPACT).matches ?? false);
-  useEffect(() => {
-    const mq = window.matchMedia?.(COMPACT);
-    if (!mq) return;
-    const update = () => setCompact(mq.matches);
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
-  return compact;
+/** A picture of each page (public/images/themes), fetched when the picker's about to be wanted. */
+const picture = (page: SwitchPage) => `${import.meta.env.BASE_URL}images/themes/${page}.webp`;
+let fetched = false;
+const fetchPictures = () => {
+  if (fetched) return;
+  fetched = true;
+  PAGES.forEach(({ page }) => { new Image().src = picture(page); });
 };
 
+/** Starts a page coming, so there's less left to wait for once it's picked. If it can't yet, the switch itself tries again. */
+const fetchPage = (page: SwitchPage) => { preparePage(page).catch(() => {}); };
+/** How long to rest on a page's picture before it's fetched, so passing over one doesn't count. */
+const REST_MS = 120;
+
+/** Set once the picker's been opened, after which its button needs no introduction. */
+const SEEN = 'theme-picker-seen';
+const seen = () => { try { return localStorage.getItem(SEEN) !== null; } catch { return true; } };
+
+const isTyping = (e: KeyboardEvent) => !!(e.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]');
+
 /**
- * Switches between the pixel pages: a switch in the right-hand
- * stack, its stops on the stack's spacing. Click a page's icon and the
- * thumb springs over to it, then the page changes; arrow keys move between
- * the stops, Enter or Space picks one. On the archived aquarium no stop is
- * lit, and any of them leads back. On a small screen it folds into one
- * stack button showing the current world, which opens a menu of them all.
+ * Switches between the pages: one button in the right-hand stack, a grid with
+ * the page you're on lit, that opens a picker with a picture of each. T opens
+ * and closes it, the arrow keys move about it, and picking a page sends the
+ * transition out from its picture. On the archived aquarium none is lit, and
+ * any of them leads back.
  */
 const ThemeSwitch: React.FC = () => {
   const { page, setPage } = useTheme();
-  const [picked, setPicked] = useState<Page>(page);
-  const timer = useRef(0);
-  const stops = useRef<(HTMLButtonElement | null)[]>([]);
-  const compact = useCompact();
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [picked, setPicked] = useState<Page>(page);
+  const [isNew, setIsNew] = useState(() => !seen());
+  const box = useRef<HTMLDivElement>(null), toggle = useRef<HTMLButtonElement>(null);
+  const cards = useRef<(HTMLButtonElement | null)[]>([]);
+  const timer = useRef(0), resting = useRef(0);
+  useEffect(() => () => { clearTimeout(timer.current); clearTimeout(resting.current); }, []);
+  const rest = (on: SwitchPage | null) => {
+    clearTimeout(resting.current);
+    if (on && on !== page) resting.current = window.setTimeout(() => fetchPage(on), REST_MS);
+  };
 
-  // The menu closes on a tap outside it or Escape, and when the screen grows back.
+  const at = PAGES.findIndex(p => p.page === picked);
+  const flip = useCallback(() => { fetchPictures(); setOpen(o => !o); }, []);
+  const close = useCallback(() => { setOpen(false); toggle.current?.focus({ preventScroll: true }); }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 't' || e.ctrlKey || e.metaKey || e.altKey || isTyping(e)) return;
+      if (!document.documentElement.classList.contains('ui-hidden')) flip();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [flip]);
+
+  // It closes on Escape or a press anywhere else, and starts from the page you're on.
   useEffect(() => {
     if (!open) return;
+    setIsNew(false);
+    try { localStorage.setItem(SEEN, '1'); } catch { /* It'll be introduced again next time. */ }
     const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); toggle.current?.focus(); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', esc);
-    stops.current[Math.max(0, PAGES.findIndex(p => p.page === picked))]?.focus();
+    cards.current[Math.max(0, PAGES.findIndex(p => p.page === page))]?.focus({ preventScroll: true });
     return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
-  }, [open]);
-  useEffect(() => { if (!compact) setOpen(false); }, [compact]);
+  }, [open, page, close]);
 
-  const pick = (to: Page) => {
-    if (to === picked) return;
+  // Its name stands beside it on a first visit, until it's opened or the page is scrolled.
+  useEffect(() => {
+    if (!isNew) return;
+    const scrolled = () => { if (window.scrollY > window.innerHeight * 0.4) setIsNew(false); };
+    window.addEventListener('scroll', scrolled, { passive: true });
+    return () => window.removeEventListener('scroll', scrolled);
+  }, [isNew]);
+
+  const pick = (to: SwitchPage, k: number) => {
+    if (to === page) { close(); return; }
+    if (picked !== page) return;
     setPicked(to);
-    // Let the thumb start on its way, then the page's transition ripples out from this stop.
-    const box = stops.current[PAGES.findIndex(p => p.page === to)]?.getBoundingClientRect();
-    const origin = box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : undefined;
+    rest(null);
+    fetchPage(to);
+    // Let the choice be seen, then the page's transition goes out from its picture.
+    const at = cards.current[k]?.querySelector('img')?.getBoundingClientRect();
+    const origin = at ? { x: at.left + at.width / 2, y: at.top + at.height / 2 } : undefined;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     timer.current = window.setTimeout(() => setPage(to, origin), reduced ? 0 : 140);
   };
 
   const onKeyDown = (e: React.KeyboardEvent, k: number) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(PAGES[k].page); return; }
-    const step = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : 0;
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS }[e.key];
     if (!step) return;
     e.preventDefault();
-    stops.current[Math.max(0, Math.min(PAGES.length - 1, k + step))]?.focus();
+    cards.current[k + step]?.focus();
   };
 
-  const at = PAGES.findIndex(p => p.page === picked);
-  // One slot above the tutorial button (aquarium) or the hide-UI button (every other page).
-  const bottom = 'bottom-[12.5rem]';
-
-  if (compact) {
-    const current = at >= 0 ? PAGES[at] : null;
-    return (
-      <div ref={box} className={`theme-switch-compact fixed right-8 ${bottom} z-[55]`}>
-        <button
-          ref={toggle}
-          type="button"
-          className="hud-btn theme-switch-toggle h-12 w-12 rounded-full border shadow-lg flex items-center justify-center"
-          aria-label={current ? `Choose a page (now ${current.label})` : 'Choose a page'}
-          aria-haspopup="true"
-          aria-expanded={open}
-          aria-pressed={open}
-          onClick={() => setOpen(o => !o)}
-        >
-          {current ? <Icon page={current.page} /> : <Icon page="reef" />}
-        </button>
-        {open && (
-          <div role="radiogroup" aria-label="Choose a page" className="theme-switch-menu">
+  const now = at >= 0 ? PAGES[at].label : null;
+  return (
+    // One slot above the tutorial button (aquarium) or the hide-UI button (every other page).
+    <div ref={box} className={`theme-switch fixed right-8 bottom-[12.5rem] z-[55] ${open ? 'is-open' : ''} ${isNew ? 'is-new' : ''}`}>
+      <button
+        ref={toggle}
+        type="button"
+        className="hud-btn theme-switch-toggle h-12 w-12 rounded-full border shadow-lg flex items-center justify-center"
+        aria-label={now ? `Themes (now ${now})` : 'Themes'}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-pressed={open}
+        onClick={flip}
+        onPointerEnter={fetchPictures}
+        onFocus={fetchPictures}
+      >
+        <svg className="theme-switch-grid" viewBox="0 0 11 11" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
+          {PAGES.map(({ page: p }, k) => <rect key={p} className={k === at ? 'is-on' : ''} x={(k % COLUMNS) * 4} y={Math.floor(k / COLUMNS) * 4} width="3" height="3" />)}
+        </svg>
+      </button>
+      <span className="theme-switch-tag" aria-hidden="true">Themes</span>
+      {open && (
+        <div className="theme-picker" role="dialog" aria-label="Themes">
+          <header>
+            <h2>Themes</h2>
+            <button type="button" className="theme-picker-close" onClick={close} aria-label="Close themes">
+              <svg viewBox="0 0 7 7" aria-hidden="true">
+                <path className="is-pixel" fill="currentColor" shapeRendering="crispEdges" d="M0 0h1v1h1v1h1v1h1v-1h1v-1h1v-1h1v1h-1v1h-1v1h-1v1h1v1h1v1h1v1h-1v-1h-1v-1h-1v-1h-1v1h-1v1h-1v1h-1v-1h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1z" />
+                <path className="is-line" fill="none" stroke="currentColor" strokeWidth="1.1" d="M.6.6l5.8 5.8M6.4.6L.6 6.4" />
+              </svg>
+            </button>
+          </header>
+          <div className="theme-picker-grid" role="radiogroup" aria-label="Themes">
             {PAGES.map(({ page: p, label }, k) => (
               <button
                 key={p}
-                ref={el => { stops.current[k] = el; }}
+                ref={el => { cards.current[k] = el; }}
                 type="button"
                 role="radio"
                 aria-checked={p === picked}
                 aria-label={label}
-                tabIndex={p === picked || (at < 0 && k === 0) ? 0 : -1}
-                className={`theme-switch-item ${p === picked ? 'is-on' : ''}`}
-                onClick={() => { setOpen(false); pick(p); }}
-                onKeyDown={e => {
-                  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(false); pick(p); return; }
-                  onKeyDown(e, k);
-                }}
+                tabIndex={k === Math.max(0, at) ? 0 : -1}
+                className={`theme-card is-${p} ${p === picked ? 'is-on' : ''}`}
+                style={{ '--i': k } as React.CSSProperties}
+                onClick={() => pick(p, k)}
+                onPointerEnter={e => { if (e.pointerType === 'mouse') rest(p); }}
+                onPointerLeave={() => rest(null)}
+                onFocus={() => rest(p)}
+                onKeyDown={e => onKeyDown(e, k)}
               >
-                <Icon page={p} />
-                <span>{label}</span>
+                <span className="theme-card-picture"><img src={picture(p)} alt="" width="480" height="300" decoding="async" draggable={false} /></span>
+                <span className="theme-card-name"><Icon page={p} />{label}</span>
               </button>
             ))}
           </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div
-      role="radiogroup"
-      aria-label="Choose a page"
-      className={`theme-switch fixed right-8 ${bottom} z-[55]`}
-      style={{ '--at': at } as React.CSSProperties}
-    >
-      {at >= 0 && <span className="theme-switch-thumb" aria-hidden="true" />}
-      {PAGES.map(({ page: p, label }, k) => (
-        <button
-          key={p}
-          ref={el => { stops.current[k] = el; }}
-          type="button"
-          role="radio"
-          aria-checked={p === picked}
-          aria-label={label}
-          tabIndex={p === picked || (at < 0 && k === 0) ? 0 : -1}
-          className={`theme-switch-stop ${p === picked ? 'is-on' : ''}`}
-          onClick={() => pick(p)}
-          onKeyDown={e => onKeyDown(e, k)}
-        >
-          <Icon page={p} />
-          <span className="theme-switch-label">{label}</span>
-        </button>
-      ))}
+        </div>
+      )}
     </div>
   );
 };

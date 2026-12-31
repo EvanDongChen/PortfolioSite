@@ -93,7 +93,7 @@ Copy the space files as the template (`space.ts`, `spaceView.ts`,
 `spaceWorker.ts`, `SpaceSky.tsx`, `pages/SpaceApp.tsx`, the theme CSS and its
 frames script) and wire the page in as pixel-sim's architecture reference
 describes (`ThemeContext` page and preload, `index.tsx` lazy load,
-`pageLoaders`, `pageTransition` colours, a `ThemeSwitch` stop with a pixel
+`pageLoaders`, `pageTransition` colours, a `ThemeSwitch` card (a picture in `public/images/themes`) with a pixel
 icon, theme colours). The renderer is generic: a new world mostly means new
 builders, ramps and a sky palette. Make the empty world beautiful first, as
 pixel-sim says, then fill it.

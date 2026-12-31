@@ -1,70 +1,23 @@
-/* The page switch (ThemeSwitch.tsx): a three-way switch in the right-hand
-   stack. Its stops sit on the stack's 3.5rem spacing, so it reads as three
-   of the stack's buttons joined into one track, with a thumb that springs
-   to the page picked. Glass on the aquarium; on the pixel pages, the
-   reef's (or the pond's) pixel frames. */
+/* The page switch (ThemeSwitch.tsx): one button in the right-hand stack, and
+   the picker it opens, a picture to a page. Glass on the aquarium; on the pixel
+   pages, the reef's (or the pond's, ...) pixel frames. The flat pages dress it
+   in their own stylesheets. */
 
-.theme-switch {
-  --stop: 3rem;
-  --gap: 0.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  width: var(--stop);
-  padding: 0;
-  border-radius: 9999px;
-  background: rgba(15, 23, 42, 0.45);
-  border: 1px solid rgba(34, 211, 238, 0.3);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+.theme-switch.is-open { z-index: 60; }
+.theme-switch-toggle {
+  color: #ecfeff;
+  background: rgba(6, 182, 212, 0.3);
+  border-color: rgba(34, 211, 238, 0.3);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
 }
+/* The picker in small, with the page you're on lit. */
+.theme-switch-grid { width: 22px; height: 22px; }
+.theme-switch-grid rect { opacity: 0.45; }
+.theme-switch-grid rect.is-on { opacity: 1; }
 
-.theme-switch-thumb {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--stop);
-  height: var(--stop);
-  border-radius: 9999px;
-  background: rgba(6, 182, 212, 0.55);
-  border: 1px solid rgba(103, 232, 249, 0.6);
-  box-shadow: 0 0 14px rgba(34, 211, 238, 0.45);
-  transform: translateY(calc(var(--at) * (var(--stop) + var(--gap))));
-  transition: transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  pointer-events: none;
-}
-
-.theme-switch-stop {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--stop);
-  height: var(--stop);
-  border-radius: 9999px;
-  color: rgba(226, 232, 240, 0.65);
-  transition: color 200ms, transform 150ms;
-}
-.theme-switch-stop:hover { color: #fff; }
-.theme-switch-stop:hover:not(.is-on) .theme-switch-icon { transform: scale(1.15); }
-.theme-switch-stop.is-on { color: #ecfeff; }
-.theme-switch-stop:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
-.theme-switch-icon {
-  width: 22px;
-  height: 22px;
-  transition: transform 150ms;
-}
-/* Landing: a little bounce as the thumb arrives. */
-.theme-switch-stop.is-on .theme-switch-icon { animation: theme-switch-land 380ms ease-out; }
-@keyframes theme-switch-land {
-  0%, 40% { transform: scale(0.8); }
-  70% { transform: scale(1.18); }
-  100% { transform: scale(1); }
-}
-
-/* The page's name, shown beside the stop on hover or keyboard focus. */
-.theme-switch-label {
+/* What the button's for: on a first visit, and on hover or keyboard focus. */
+.theme-switch-tag {
   position: absolute;
   right: calc(100% + 0.6rem);
   top: 50%;
@@ -81,55 +34,88 @@
   pointer-events: none;
   transition: opacity 150ms, transform 150ms;
 }
-.theme-switch-stop:hover .theme-switch-label,
-.theme-switch-stop:focus-visible .theme-switch-label {
-  opacity: 1;
-  transform: translate(0, -50%);
+.theme-switch.is-new .theme-switch-tag,
+.theme-switch-toggle:hover + .theme-switch-tag,
+.theme-switch-toggle:focus-visible + .theme-switch-tag { opacity: 1; transform: translate(0, -50%); }
+.theme-switch.is-open .theme-switch-tag { opacity: 0; }
+
+/* --- the picker ------------------------------------------------------------- */
+
+.theme-picker {
+  /* As big as the window has room for, three by three. */
+  --card: clamp(128px, min(16.5vw, (100vh - 276px) / 1.875), 260px);
+  position: fixed;
+  right: 6.25rem;
+  bottom: 2rem;
+  max-height: calc(100vh - 4rem);
+  padding: 14px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border-radius: 1rem;
+  color: #ecfeff;
+  background: rgb(15, 23, 42);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+.theme-picker header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.theme-picker h2 { font-size: 1.1rem; font-weight: 600; line-height: 1.2; }
+.theme-picker-close { display: grid; place-items: center; width: 32px; height: 32px; color: inherit; opacity: 0.75; }
+.theme-picker-close:hover { opacity: 1; }
+.theme-picker-close svg { width: 14px; height: 14px; }
+.theme-picker-grid { display: grid; grid-template-columns: repeat(3, var(--card)); gap: 12px; }
+
+.theme-card { position: relative; display: block; min-width: 0; text-align: left; color: rgba(226, 232, 240, 0.85); }
+.theme-card-picture { display: block; aspect-ratio: 8 / 5; overflow: hidden; border-radius: 0.6rem; background: #0b1620; outline: 2px solid transparent; outline-offset: 2px; }
+.theme-card-picture img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 220ms ease-out; }
+.theme-card:hover img, .theme-card:focus-visible img { transform: scale(1.06); }
+.theme-card-name { display: flex; align-items: center; gap: 0.5em; margin-top: 7px; font-size: 0.9rem; font-weight: 500; line-height: 1.2; white-space: nowrap; }
+/* The little pixel-art icons and cross are for the pixel pages alone. */
+.theme-switch-icon, .theme-picker-close .is-pixel { display: none; }
+html.pixel-theme .theme-switch-icon { display: block; flex: none; width: 18px; height: 18px; }
+html.pixel-theme .theme-picker-close .is-pixel { display: inline; }
+html.pixel-theme .theme-picker-close .is-line { display: none; }
+.theme-card:hover, .theme-card:focus-visible, .theme-card.is-on { color: #fff; }
+.theme-card:focus-visible { outline: none; }
+.theme-card:hover .theme-card-picture { outline-color: rgba(103, 232, 249, 0.5); }
+.theme-card.is-on .theme-card-picture { outline-color: #22d3ee; }
+.theme-card:focus-visible .theme-card-picture { outline: 3px solid #fff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .theme-picker { animation: theme-picker-in 180ms ease-out; transform-origin: 100% calc(100% - 11rem); }
+  .theme-card { animation: theme-card-in 220ms calc(var(--i) * 18ms) ease-out backwards; }
+}
+@keyframes theme-picker-in { from { opacity: 0; transform: translateX(10px) scale(0.96); } }
+@keyframes theme-card-in { from { opacity: 0; translate: 0 10px; } }
+
+/* On a small screen it's a sheet across the foot of the page, its pictures cropped to what matters in each. */
+@media (max-width: 767px) {
+  .theme-picker { --card: minmax(0, 1fr); left: 10px; right: 10px; bottom: 10px; max-height: calc(100vh - 20px); max-height: calc(100svh - 20px); padding: 10px 12px 14px; }
+  .theme-picker-close { width: 44px; height: 44px; margin-right: -8px; }
+  .theme-picker header { margin-bottom: 4px; }
+  .theme-picker-grid { gap: 12px 9px; }
+  .theme-card-picture { aspect-ratio: 1; }
+  .theme-card-name { justify-content: center; margin-top: 6px; font-size: 0.78rem; }
+  html.pixel-theme .theme-switch-icon { display: none; }
+  /* The flat pages' lettering, small enough for the longest names. */
+  html:not(.pixel-theme) .theme-picker .theme-card-name { width: max-content; max-width: none; margin-inline: auto; padding-inline: 0.45em; font-size: min(0.92rem, 3.7vw); }
+  html.moon-theme .theme-picker .theme-card-name { padding-right: 0.8em; font-size: min(0.84rem, 3.4vw); }
+  .theme-card.is-reef img { object-position: 45% 50%; }
+  .theme-card.is-shrine img { object-position: 22% 50%; }
+  .theme-card.is-space img { object-position: 88% 50%; }
+  .theme-card.is-sky img { object-position: 0% 50%; }
+  .theme-card.is-golden img, .theme-card.is-heist img { object-position: 100% 50%; }
+  .theme-switch.is-new:not(.is-open) .theme-switch-tag { opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .theme-switch-thumb { transition: none; }
-  .theme-switch-stop.is-on .theme-switch-icon { animation: none; }
-}
+/* --- the pixel pages: panel and pictures in the reef's pixel frames, snapping in steps --------- */
 
-/* --- the pixel pages: the track in the stack's pixel frame, the thumb in sand ---- */
-
-html.pixel-theme .theme-switch {
-  border-radius: 0;
-  border: 4px solid;
-  border-image: var(--px-chip) 6 fill / 4px / 0 stretch;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  /* The frame's 4px border takes the place of some of each stop, so the
-     switch is as wide as the stack's buttons and its stops keep their spacing. */
-  --stop: 2.5rem;
-  --gap: 1rem;
-  width: calc(var(--stop) + 8px);
-}
-html.pixel-theme .theme-switch-thumb {
-  left: -4px;
-  top: -4px;
-  width: calc(var(--stop) + 8px);
-  height: calc(var(--stop) + 8px);
-  border-radius: 0;
-  border: 4px solid;
-  border-image: var(--px-sand) 6 fill / 4px / 0 stretch;
-  background: none;
-  box-shadow: none;
-  /* Snapping in whole steps, as everything on the pixel pages moves. */
-  transition-timing-function: steps(5, end);
-  transition-duration: 220ms;
-}
-html.pixel-theme .theme-switch-stop { border-radius: 0; color: var(--px-mute); }
-html.pixel-theme .theme-switch-stop:hover { color: var(--px-text); }
-html.pixel-theme .theme-switch-stop.is-on { color: #2a1d08; }
-html.pond-theme .theme-switch-stop.is-on { color: #3a1222; }
-html.shrine-theme .theme-switch-stop.is-on { color: #2a1408; }
-html.pixel-theme .theme-switch-stop:focus-visible { outline: 2px solid var(--px-foam); outline-offset: 4px; }
-html.pixel-theme .theme-switch-stop.is-on .theme-switch-icon { animation-timing-function: steps(3, end); }
-html.pixel-theme .theme-switch-label {
+html.pixel-theme .theme-switch-toggle { color: var(--px-text); }
+html.pixel-theme .theme-switch-toggle[aria-pressed='true'] { color: var(--on-sand); }
+html.pixel-theme .theme-switch { --on-sand: #2a1d08; }
+html.pond-theme .theme-switch { --on-sand: #3a1222; }
+html.shrine-theme .theme-switch { --on-sand: #2a1408; }
+html.space-theme .theme-switch { --on-sand: #16102e; }
+html.pixel-theme .theme-switch-tag {
   border-radius: 0;
   border: 4px solid;
   border-image: var(--px-chip) 6 fill / 4px / 0 stretch;
@@ -143,93 +129,27 @@ html.pixel-theme .theme-switch-label {
   color: var(--px-text);
   transition-timing-function: steps(2, end);
 }
-html.space-theme .theme-switch-stop.is-on { color: #16102e; }
-
-/* --- small screens: one stack button opening a menu of the worlds ------------- */
-
-.theme-switch-toggle {
-  color: #ecfeff;
-  background: rgba(6, 182, 212, 0.3);
-  border-color: rgba(34, 211, 238, 0.3);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-.theme-switch-toggle .theme-switch-icon { width: 22px; height: 22px; }
-
-/* Opens to the toggle's left, its foot level with the toggle's. */
-.theme-switch-menu {
-  position: absolute;
-  right: calc(100% + 0.5rem);
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 11.5rem;
-  padding: 0.4rem;
-  border-radius: 1rem;
-  background: rgba(15, 23, 42, 0.92);
-  border: 1px solid rgba(34, 211, 238, 0.3);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-  animation: theme-switch-menu-in 160ms ease-out;
-  transform-origin: bottom right;
-}
-@keyframes theme-switch-menu-in {
-  from { opacity: 0; transform: translateX(6px) scale(0.96); }
-  to { opacity: 1; transform: none; }
-}
-.theme-switch-item {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: 0.65rem;
-  text-align: left;
-  white-space: nowrap;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: rgba(226, 232, 240, 0.8);
-}
-.theme-switch-item:hover { color: #fff; background: rgba(34, 211, 238, 0.12); }
-.theme-switch-item.is-on { color: #ecfeff; background: rgba(6, 182, 212, 0.45); }
-.theme-switch-item:focus-visible { outline: 2px solid #22d3ee; outline-offset: -2px; }
-.theme-switch-item .theme-switch-icon { flex: none; }
-
-@media (prefers-reduced-motion: reduce) {
-  .theme-switch-menu { animation: none; }
-}
-
-html.pixel-theme .theme-switch-toggle { color: var(--px-text); }
-html.pixel-theme .theme-switch-toggle[aria-pressed='true'] { color: #2a1d08; }
-html.pixel-theme .theme-switch-menu {
+html.pixel-theme .theme-picker {
   border-radius: 0;
-  border: 4px solid;
-  border-image: var(--px-chip) 6 fill / 4px / 0 stretch;
-  background: none;
+  border: 6px solid;
+  border-image: var(--px-panel) 6 fill / 6px / 0 stretch;
+  /* Solid behind the frame's own see-through fill, so the page's words don't show between the pictures. */
+  background: var(--px-abyss) padding-box;
   box-shadow: none;
-  padding: 0.25rem;
-  animation-timing-function: steps(3, end);
+  color: var(--px-text);
+  animation-timing-function: steps(4, end);
 }
-html.pixel-theme .theme-switch-item {
-  border-radius: 0;
-  border: 4px solid transparent;
-  padding: 0.35rem 0.5rem;
-  font-family: var(--px-mono);
-  font-size: 1.25rem;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: var(--px-mute);
+html.pixel-theme .theme-picker h2 { font-family: var(--px-display); font-size: 1rem; font-weight: 400; }
+html.sky-theme .theme-picker h2 { font-size: 1.7rem; line-height: 1; }
+html.pixel-theme .theme-card { color: var(--px-mute); animation-timing-function: steps(4, end); }
+html.pixel-theme .theme-card-picture { border-radius: 0; outline: 0; border: 4px solid; border-image: var(--px-chip) 6 fill / 4px / 0 stretch; background: none; }
+html.pixel-theme .theme-card:hover .theme-card-picture { border-image-source: var(--px-chip-hover); }
+html.pixel-theme .theme-card.is-on .theme-card-picture { border-image-source: var(--px-sand); }
+html.pixel-theme .theme-card:focus-visible .theme-card-picture { outline: 2px solid var(--px-foam); outline-offset: 2px; }
+html.pixel-theme .theme-card-picture img { transition-timing-function: steps(3, end); }
+html.pixel-theme .theme-card-name { font-family: var(--px-mono); font-size: 1.2rem; font-weight: 400; letter-spacing: 0.03em; line-height: 1; }
+html.pixel-theme .theme-card:hover, html.pixel-theme .theme-card:focus-visible { color: var(--px-text); }
+html.pixel-theme .theme-card.is-on { color: var(--px-sand-color); }
+@media (max-width: 767px) {
+  html.pixel-theme .theme-card-name { font-size: 1rem; letter-spacing: 0; }
 }
-html.pixel-theme .theme-switch-item:hover { color: var(--px-text); background: none; border-image: var(--px-chip-hover) 6 fill / 4px / 0 stretch; }
-html.pixel-theme .theme-switch-item.is-on {
-  background: none;
-  border-image: var(--px-sand) 6 fill / 4px / 0 stretch;
-  color: #2a1d08;
-}
-html.pond-theme .theme-switch-item.is-on,
-html.pond-theme .theme-switch-toggle[aria-pressed='true'] { color: #3a1222; }
-html.shrine-theme .theme-switch-item.is-on,
-html.shrine-theme .theme-switch-toggle[aria-pressed='true'] { color: #2a1408; }
-html.space-theme .theme-switch-item.is-on,
-html.space-theme .theme-switch-toggle[aria-pressed='true'] { color: #16102e; }
-html.pixel-theme .theme-switch-item:focus-visible { outline: 2px solid var(--px-foam); outline-offset: 2px; }

@@ -728,24 +728,29 @@ export class Pond {
       ...this.shoals.map(s => ({ x: s.x, z: s.z, rx: s.rx, rz: s.rz, k: 0.8 })),
       ...this.biomes.filter(b => BIOME_RISE[b.kind] > 0).map(b => ({ x: b.x, z: b.z, rx: b.rx, rz: b.rz, k: BIOME_RISE[b.kind] })),
     ];
+    // The waves in the bed, worked out once along each way they run rather than at every cell.
+    const wave = (count: number, at: (i: number) => number) => Float64Array.from({ length: count }, (_, i) => Math.sin(at(i)));
+    const across = wave(w, x => x * 0.09 + p[5]), down = wave(h, z => z * 0.07 + p[6]);
+    const slant = wave(w + h, i => i * 0.05 + p[7]), back = wave(w + h, i => (i - h) * 0.13 + p[4]);
+    const swellX = wave(w, x => x * 0.021 + p[3]), swellZ = wave(h, z => z * 0.013 + p[0]);
+    const { depth, terrain, grain, algae, nutrients, shoreDist } = this;
     for (let z = 0; z < h; z++) {
       const bars = lifts.filter(s => Math.abs(s.z - z) < s.rz);
       for (let x = 0; x < w; x++) {
         const i = z * w + x;
         // Gentle swells in the bed, and in the banks' turf.
-        const tone = Math.sin(x * 0.09 + p[5]) * 0.3 + Math.sin(z * 0.07 + p[6]) * 0.3
-          + Math.sin((x + z) * 0.05 + p[7]) * 0.25 + Math.sin((x - z) * 0.13 + p[4]) * 0.15;
-        this.terrain[i] = Math.round((tone + 1) * 127);
-        this.grain[i] = (Math.random() * 256) | 0;
-        const d = this.shoreDist[i];
+        const tone = across[x] * 0.3 + down[z] * 0.3 + slant[x + z] * 0.25 + back[x - z + h] * 0.15;
+        terrain[i] = Math.round((tone + 1) * 127);
+        grain[i] = (Math.random() * 256) | 0;
+        const d = shoreDist[i];
         if (d > 0) {
           // Shelving up round the islands, and toward the page's edges into
           // golden shallows; broad swells of shallower water elsewhere.
           const near = Math.min(d, Math.min(x + 1, w - x) * 2.2 + 3);
-          const swell = 0.88 + 0.12 * Math.sin(z * 0.013 + p[0]) * Math.sin(x * 0.021 + p[3]);
+          const swell = 0.88 + 0.12 * swellZ[z] * swellX[x];
           const k = Math.min(1, near / SHELF) * swell;
           // A wide sunlit shelf, a slope, then the deep middle; hollows here and there.
-          this.depth[i] = MAX_DEPTH * (k * k * (3 - 2 * k)) * (0.82 + 0.18 * tone) + Math.min(1.5, d * 0.5);
+          depth[i] = MAX_DEPTH * (k * k * (3 - 2 * k)) * (0.82 + 0.18 * tone) + Math.min(1.5, d * 0.5);
           // Rising gently onto a shoal or a shallow patch.
           let lift = 0;
           for (const s of bars) {
@@ -753,16 +758,16 @@ export class Pond {
             const hump = 1 - nx * nx - nz * nz;
             if (hump > 0) lift = Math.max(lift, s.k * Math.min(1, hump * 1.6));
           }
-          if (lift > 0) this.depth[i] = Math.max(1.5, this.depth[i] * (1 - lift));
+          if (lift > 0) depth[i] = Math.max(1.5, depth[i] * (1 - lift));
         }
         if (x < old.w && z < old.h && w === old.w) {
-          this.algae[i] = old.algae[z * old.w + x];
-          this.nutrients[i] = old.nutrients[z * old.w + x];
+          algae[i] = old.algae[z * old.w + x];
+          nutrients[i] = old.nutrients[z * old.w + x];
         } else {
-          this.nutrients[i] = 3 + ((Math.random() * 4) | 0);
+          nutrients[i] = 3 + ((Math.random() * 4) | 0);
           // The sunlit shallows start greenest.
-          const shallow = d > 0 ? 1 - Math.min(1, this.depth[i] / MAX_DEPTH) : 0;
-          if (d > 0 && tone + shallow > 0.9) this.algae[i] = Math.min(255, Math.round((tone + shallow - 0.9) * 260));
+          const shallow = d > 0 ? 1 - Math.min(1, depth[i] / MAX_DEPTH) : 0;
+          if (d > 0 && tone + shallow > 0.9) algae[i] = Math.min(255, Math.round((tone + shallow - 0.9) * 260));
         }
       }
     }
@@ -918,6 +923,16 @@ export class Pond {
       for (const c of this.clumps) c.stems = c.stems.filter(st => !onDam(st.x, st.z, 0));
       this.clumps = this.clumps.filter(c => c.stems.length);
     }
+    /** Whether a pad reaching `reach` from (x, z) would lie over another. (Asked of every pad on the pond, thousands of times over.) */
+    const crowded = (x: number, z: number, reach: number) => {
+      for (const o of this.pads) {
+        const dz = o.z - z;
+        if (dz >= 20 || dz <= -20) continue;
+        const dx = o.x - x, room = o.r + reach;
+        if (room > 0 && dx * dx + dz * dz * 2.56 < room * room) return true;
+      }
+      return false;
+    };
     // Lily pads in rafts: out from both shores across the shallows, and here
     // and there further out, wherever the water is shallow enough to root in.
     // `packed` lets pads crowd and overlap at their edges, as in a lily field.
@@ -932,7 +947,7 @@ export class Pond {
         if (this.logs.some(l => l.floating && Math.abs(l.z - pz) < r * 0.6 + 4 && Math.abs(l.x - x) < l.len / 2 + r)) continue;
         if (this.rocks.some(o => Math.abs(o.z - pz) < r * 0.6 + 3 && Math.abs(o.x - x) < o.w / 2 + r)) continue;
         const gap = packed ? -Math.min(r * 0.4, 3) : 0.5;
-        if (this.pads.some(o => Math.abs(o.z - pz) < 20 && Math.hypot(o.x - x, (o.z - pz) * 1.6) < o.r + r + gap)) continue;
+        if (crowded(x, pz, r + gap)) continue;
         // Leave the springs, lotus fields, drowned groves and boulders their own water.
         if (this.biomes.some(b => b.kind !== 'marsh' && b.kind !== 'lagoon' && ((x - b.x) / (b.rx + r)) ** 2 + ((pz - b.z) / (b.rz + r)) ** 2 < 1)) continue;
         // And the beavers' dams theirs.
@@ -1390,32 +1405,25 @@ export class Pond {
     const toLand = new Float32Array(n), toWater = new Float32Array(n);
     for (let i = 0; i < n; i++) { toLand[i] = land[i] ? 0 : INF; toWater[i] = land[i] ? INF : 0; }
     for (const d of [toLand, toWater]) {
-      for (let z = 0; z < h; z++) {
-        for (let x = 0; x < w; x++) {
-          const i = z * w + x;
-          let v = d[i];
-          if (x > 0) v = Math.min(v, d[i - 1] + 1);
-          if (z > 0) {
-            v = Math.min(v, d[i - w] + 1);
-            if (x > 0) v = Math.min(v, d[i - w - 1] + DIAG);
-            if (x < w - 1) v = Math.min(v, d[i - w + 1] + DIAG);
+      // Down the page, then back up it, each cell taking the shortest way from the ones already done (off the edge is INF).
+      const pass = (first: number, step: 1 | -1) => {
+        for (let row = 0; row < h; row++) {
+          const start = first + step * row * w, up = row ? -step * w : 0;
+          let beside = INF, corner = INF, above = up ? d[start + up] : INF;
+          for (let k = 0, i = start; k < w; k++, i += step) {
+            const next = up && k < w - 1 ? d[i + up + step] : INF;
+            let v = d[i];
+            if (beside + 1 < v) v = beside + 1;
+            if (above + 1 < v) v = above + 1;
+            if (corner + DIAG < v) v = corner + DIAG;
+            if (next + DIAG < v) v = next + DIAG;
+            d[i] = v;
+            beside = d[i]; corner = above; above = next;
           }
-          d[i] = v;
         }
-      }
-      for (let z = h - 1; z >= 0; z--) {
-        for (let x = w - 1; x >= 0; x--) {
-          const i = z * w + x;
-          let v = d[i];
-          if (x < w - 1) v = Math.min(v, d[i + 1] + 1);
-          if (z < h - 1) {
-            v = Math.min(v, d[i + w] + 1);
-            if (x < w - 1) v = Math.min(v, d[i + w + 1] + DIAG);
-            if (x > 0) v = Math.min(v, d[i + w - 1] + DIAG);
-          }
-          d[i] = v;
-        }
-      }
+      };
+      pass(0, 1);
+      pass(n - 1, -1);
     }
     const dist = new Float32Array(n);
     for (let i = 0; i < n; i++) dist[i] = land[i] ? -(toWater[i] - 0.5) : toLand[i] - 0.5;
@@ -1771,13 +1779,17 @@ export class Pond {
   /** How many of a species the pond holds, by how much water there is. */
   cap(species: PondSpecies) {
     const key = `${this.w}x${this.h}`;
-    if (key !== this.capsFor) { this.caps.clear(); this.capsFor = key; }
+    if (key !== this.capsFor) {
+      this.caps.clear();
+      this.capsFor = key;
+      let land = 0;
+      for (let i = 0; i < this.land.length; i++) land += this.land[i];
+      this.water = this.land.length - land;
+    }
     let cap = this.caps.get(species);
     if (cap === undefined) {
       const [cells, min, max] = POND_SPECIES[species].cap;
-      let water = 0;
-      for (let i = 0; i < this.land.length; i++) water += 1 - this.land[i];
-      cap = Math.max(min, Math.min(max, Math.round(water / cells)));
+      cap = Math.max(min, Math.min(max, Math.round(this.water / cells)));
       this.caps.set(species, cap);
     }
     return cap;
@@ -2016,6 +2028,8 @@ export class Pond {
   /** Caps by species, worked out once per world size (they count the water). */
   private caps = new Map<PondSpecies, number>();
   private capsFor = '';
+  /** How many cells of it are water. */
+  private water = 0;
 
   /** How far over its cap the frog population is (0 when it has room). */
   private crowding = 0;

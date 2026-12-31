@@ -4,7 +4,7 @@
 // renderer without smoothing. The character maps were designed and previewed
 // with the pxl pixel-art tool, then brought across by hand.
 
-import { Rgb, cached, fromRows, makeCanvas } from '../reef/pixelOceanArt';
+import { Rgb, cached, fromRows, makeCanvas, makeReadable } from '../reef/pixelOceanArt';
 import { SNAG_W, snagShape } from './pond';
 
 export { makeCanvas };
@@ -181,36 +181,37 @@ export const lilySprite = (stage: 'open' | 'half' | 'bud', palette: number) =>
 const STONE_COLORS: Rgb[] = [[150, 146, 128], [118, 116, 102], [90, 88, 78], [66, 64, 58]];
 const STONE_MOSS: Rgb[] = [[92, 132, 64], [70, 110, 52]];
 
-/** A rounded pond stone lit from the upper left, with moss on top. */
-export const stoneSprite = (seed: number, w: number, h: number) =>
-  cached(`pond-stone-${seed}-${w}-${h}`, () => {
-    const rnd = seededRandom(seed);
-    const c = makeCanvas(w, h);
-    const ctx = c.getContext('2d')!;
-    const lumps = Array.from({ length: 5 }, () => rnd() * 0.2);
-    const inside = (x: number, y: number) => {
-      const nx = (x + 0.5 - w / 2) / (w / 2);
-      const ny = (y + 0.5 - h * 0.55) / (h * 0.55);
-      const wobble = lumps[Math.floor(((Math.atan2(ny, nx) + Math.PI) / (Math.PI * 2)) * 5) % 5];
-      return y < h && nx * nx + ny * ny <= 1 - wobble;
-    };
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (!inside(x, y)) continue;
-        const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
-        let col: Rgb;
-        // No outline: the edge just takes the shade of its side, darkest underneath.
-        if (edge) col = STONE_COLORS[y > h * 0.55 ? 3 : x > w * 0.6 ? 2 : 1];
-        else {
-          const light = (y / h) * 0.8 + (x / w) * 0.3 + (rnd() - 0.5) * 0.2;
-          col = STONE_COLORS[Math.max(0, Math.min(3, Math.floor(light * 3.4)))];
-          if (y < h * 0.4 && rnd() < 0.18) col = STONE_MOSS[(rnd() * 2) | 0];
-        }
-        put(ctx, x, y, col);
+/** Paints a rounded pond stone lit from the upper left, with moss on top. */
+const paintStone = (seed: number, w: number, h: number, blank = makeCanvas) => {
+  const rnd = seededRandom(seed);
+  const c = blank(w, h);
+  const ctx = c.getContext('2d')!;
+  const lumps = Array.from({ length: 5 }, () => rnd() * 0.2);
+  const inside = (x: number, y: number) => {
+    const nx = (x + 0.5 - w / 2) / (w / 2);
+    const ny = (y + 0.5 - h * 0.55) / (h * 0.55);
+    const wobble = lumps[Math.floor(((Math.atan2(ny, nx) + Math.PI) / (Math.PI * 2)) * 5) % 5];
+    return y < h && nx * nx + ny * ny <= 1 - wobble;
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!inside(x, y)) continue;
+      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+      let col: Rgb;
+      // No outline: the edge just takes the shade of its side, darkest underneath.
+      if (edge) col = STONE_COLORS[y > h * 0.55 ? 3 : x > w * 0.6 ? 2 : 1];
+      else {
+        const light = (y / h) * 0.8 + (x / w) * 0.3 + (rnd() - 0.5) * 0.2;
+        col = STONE_COLORS[Math.max(0, Math.min(3, Math.floor(light * 3.4)))];
+        if (y < h * 0.4 && rnd() < 0.18) col = STONE_MOSS[(rnd() * 2) | 0];
       }
+      put(ctx, x, y, col);
     }
-    return c;
-  });
+  }
+  return c;
+};
+export const stoneSprite = (seed: number, w: number, h: number) =>
+  cached(`pond-stone-${seed}-${w}-${h}`, () => paintStone(seed, w, h));
 
 /**
  * A rock standing out of the water: a stone `w` by `h` whose lower rows
@@ -219,11 +220,10 @@ export const stoneSprite = (seed: number, w: number, h: number) =>
  */
 export const rockSprite = (seed: number, w: number, h: number, above: number, frame: number) =>
   cached(`pond-rock-${seed}-${w}-${h}-${frame}`, () => {
-    const stone = stoneSprite(seed, w, h);
     const c = makeCanvas(w + 4, h + 1);
     const ctx = c.getContext('2d')!;
-    ctx.drawImage(stone, 2, 0);
-    const img = ctx.getImageData(0, 0, w + 4, h + 1);
+    // The stone, two cells in from the left.
+    const img = paintStone(seed, w, h, makeReadable).getContext('2d')!.getImageData(-2, 0, w + 4, h + 1);
     const d = img.data;
     const water: Rgb = [40, 98, 86];
     for (let y = above; y < h + 1; y++) {
@@ -810,7 +810,7 @@ export const treeSprite = (seed: number, r: number, kind: number) =>
     const rnd = seededRandom(seed * 7 + r);
     const trunkH = Math.round(r * 0.55) + 2;
     const w = r * 2 + 6, h = r * 2 + trunkH + 2;
-    const c = makeCanvas(w, h);
+    const c = makeReadable(w, h);
     const ctx = c.getContext('2d')!;
     const cx = w / 2, cy = r + 2;
     // The trunk, a little of it showing below the crown, with a root flare.
@@ -860,7 +860,7 @@ export const bushSprite = (seed: number, r: number, variant: number) =>
   cached(`pond-bush-${seed}-${r}-${variant}`, () => {
     const rnd = seededRandom(seed * 31 + r);
     const w = r * 2 + 4, h = Math.round(r * 1.6) + 3;
-    const c = makeCanvas(w, h);
+    const c = makeReadable(w, h);
     const ctx = c.getContext('2d')!;
     const lumps = [{ x: w / 2, y: h - r * 0.8, r: r * 0.85 }];
     for (let k = 0; k < 3; k++) lumps.push({ x: w / 2 + (rnd() - 0.5) * r * 1.2, y: h - r * (0.7 + rnd() * 0.5), r: r * (0.5 + rnd() * 0.2) });

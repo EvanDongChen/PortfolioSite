@@ -158,7 +158,7 @@ const PerformancePanel: React.FC<PerformancePanelProps> = ({ isOpen, onClose }) 
               Aquarium
             </button>
             <p className={`mt-2 text-[11px] leading-relaxed ${mutedTextClasses}`}>
-              {page === 'aquarium' ? 'Showing now. The switch beside this panel leads back to the pixel pages.' : "The site's original page, with its fish, food and fish tank."}
+              {page === 'aquarium' ? 'Showing now. The themes button beside this panel leads back to the others.' : "The site's original page, with its fish, food and fish tank."}
             </p>
           </div>
         </div>
